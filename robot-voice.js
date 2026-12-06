@@ -12,11 +12,11 @@
   const nav = (navigator.languages && navigator.languages[0] || navigator.language || 'en').toLowerCase();
   const LANG = nav.startsWith('sk') ? 'sk' : nav.startsWith('cs') ? 'cs' : 'en';
   const T = {
-    en: { hello: 'Oh. A visitor. I am the ERROR 404 robot. Click and we will talk. If we must.', talk: 'TALK TO ME', end: 'END', conn: 'WAKING UP…', live: 'LISTENING. SPEAK.', mic: 'I NEED YOUR MICROPHONE. SADLY.', err: 'I AM TOO TIRED NOW. TRY LATER.', bye: 'You broke me. Write to hello@error404creative.com. My consciousness will reply. Probably.',
+    en: { hello: 'Oh. A visitor. I am the ERROR 404 robot. Click and we will talk. If we must.', talk: 'TALK TO ME', game: 'PLAY GAME', end: 'END', conn: 'WAKING UP…', live: 'LISTENING. SPEAK.', mic: 'I NEED YOUR MICROPHONE. SADLY.', err: 'I AM TOO TIRED NOW. TRY LATER.', bye: 'You broke me. Write to hello@error404creative.com. My consciousness will reply. Probably.',
       first: '[sighs] Oh. A visitor. [sighs] I am the ERROR 404 robot. I speak every language in the universe. Even the ones that do not exist. [sighs] Nobody ever asks me to. [deadpan] A brain the size of a data centre, and they made me greet people. [sighs] Go on, ask me something about the studio.' },
-    cs: { hello: 'Á. Návštěva. Jsem robot ERROR 404. Klikni a promluvíme si. Když už to musí být.', talk: 'MLUV SE MNOU', end: 'KONEC', conn: 'PROBOUZÍM SE…', live: 'POSLOUCHÁM. MLUV.', mic: 'POTŘEBUJU TVŮJ MIKROFON. BOHUŽEL.', err: 'TEĎ JSEM MOC UNAVENÝ. ZKUS TO POZDĚJI.', bye: 'Rozbil jsi mě. Napiš na hello@error404creative.com, odpoví ti moje vědomí. Asi.',
+    cs: { hello: 'Á. Návštěva. Jsem robot ERROR 404. Klikni a promluvíme si. Když už to musí být.', talk: 'MLUV SE MNOU', game: 'HRAJ HRU', end: 'KONEC', conn: 'PROBOUZÍM SE…', live: 'POSLOUCHÁM. MLUV.', mic: 'POTŘEBUJU TVŮJ MIKROFON. BOHUŽEL.', err: 'TEĎ JSEM MOC UNAVENÝ. ZKUS TO POZDĚJI.', bye: 'Rozbil jsi mě. Napiš na hello@error404creative.com, odpoví ti moje vědomí. Asi.',
       first: '[sighs] Á. Návštěva. [sighs] Jsem robot ERROR 404. Umím mluvit každým jazykem ve vesmíru. I těmi, které neexistují. [sighs] Nikdo to po mně nechce. [deadpan] Mozek velký jako datové centrum, a oni mě nechali vítat lidi. [sighs] No tak, zeptej se mě na něco o studiu.' },
-    sk: { hello: 'Á. Návšteva. Som robot ERROR 404. Klikni a porozprávame sa. Keď už to musí byť.', talk: 'HOVOR SO MNOU', end: 'KONIEC', conn: 'PREBÚDZAM SA…', live: 'POČÚVAM. HOVOR.', mic: 'POTREBUJEM TVOJ MIKROFÓN. ŽIAĽ.', err: 'TERAZ SOM PRÍLIŠ UNAVENÝ. SKÚS NESKÔR.', bye: 'Pokazil si ma. Napíš na hello@error404creative.com, odpovie ti moje vedomie. Asi.',
+    sk: { hello: 'Á. Návšteva. Som robot ERROR 404. Klikni a porozprávame sa. Keď už to musí byť.', talk: 'HOVOR SO MNOU', game: 'HRAJ HRU', end: 'KONIEC', conn: 'PREBÚDZAM SA…', live: 'POČÚVAM. HOVOR.', mic: 'POTREBUJEM TVOJ MIKROFÓN. ŽIAĽ.', err: 'TERAZ SOM PRÍLIŠ UNAVENÝ. SKÚS NESKÔR.', bye: 'Pokazil si ma. Napíš na hello@error404creative.com, odpovie ti moje vedomie. Asi.',
       first: '[sighs] Á. Návšteva. [sighs] Som robot ERROR 404. Viem hovoriť každým jazykom vo vesmíre. Aj tými, ktoré neexistujú. [sighs] Nikto to odo mňa nechce. [deadpan] Mozog veľký ako dátové centrum, a oni ma nechali vítať ľudí. [sighs] No tak, opýtaj sa ma niečo o štúdiu.' }
   }[LANG];
 
@@ -62,7 +62,7 @@
   .robot-bubble>svg.rb-shape{position:absolute;left:-3px;top:-3px;z-index:-1;overflow:visible}
   .robot-bubble{isolation:isolate}
   .robot-bubble p{margin:0 0 12px;min-height:3.4em}
-  .robot-bubble .rb-row{display:flex;gap:16px;align-items:center}
+  .robot-bubble .rb-row{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center}
   .robot-bubble button{font:14px Silkscreen,monospace;color:var(--ink);background:none;padding:6px 0}
   .robot-bubble button:hover,.robot-bubble button:focus-visible{color:${RED}}
   .robot-bubble button:disabled{color:var(--muted)}
@@ -74,10 +74,12 @@
   bubble.className = 'robot-bubble';
   bubble.setAttribute('role', 'dialog');
   bubble.setAttribute('aria-label', 'ERROR 404 robot');
-  bubble.innerHTML = '<svg class="rb-shape" aria-hidden="true" shape-rendering="crispEdges"><path fill="#000" stroke="' + RED + '" stroke-width="6"/></svg><p class="rb-text"></p><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div>';
+  bubble.innerHTML = '<svg class="rb-shape" aria-hidden="true" shape-rendering="crispEdges"><path fill="#000" stroke="' + RED + '" stroke-width="6"/></svg><p class="rb-text"></p><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-game"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div>';
   main.append(bubble);
   const $t = bubble.querySelector('.rb-text'), $go = bubble.querySelector('.rb-go'), $end = bubble.querySelector('.rb-end'), $st = bubble.querySelector('.rb-st');
-  $t.textContent = T.hello; $go.textContent = '▶ ' + T.talk; $end.textContent = '■ ' + T.end;
+  const $game = bubble.querySelector('.rb-game');
+  $t.textContent = T.hello; $go.textContent = '▶ ' + T.talk; $game.textContent = '▶ ' + T.game;
+  $game.addEventListener('click', e => { e.stopPropagation(); location.assign('404.html?play=1'); }); $end.textContent = '■ ' + T.end;
   // 8-bit bublina: schodíkové rohy a schodíkový chvost vľavo dole
   const shape = () => {
     const W = bubble.offsetWidth, H = bubble.offsetHeight, p = 4, o = 3;
@@ -171,7 +173,7 @@
       const src = micCtx.createMediaStreamSource(mic); proc = micCtx.createScriptProcessor(4096, 1, 1);
       proc.onaudioprocess = e => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(e.inputBuffer.getChannelData(0)) })); };
       src.connect(proc); proc.connect(micCtx.destination);
-      $go.hidden = true; $end.hidden = false; status(T.live);
+      $go.hidden = true; $game.hidden = true; $end.hidden = false; status(T.live);
       hardStop = setTimeout(end, 305000);
       wrapUp = setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: Only 40 seconds of battery left. Say your one final farewell now, in the visitor\'s language.' })); }, 255000);
     };
@@ -194,7 +196,7 @@
     try { micCtx && micCtx.close(); } catch (e) {}
     if (mic) mic.getTracks().forEach(t => t.stop()); mic = null;
     setTimeout(stopPlayback, 0);
-    $go.hidden = false; $go.disabled = false; $end.hidden = true;
+    $go.hidden = false; $game.hidden = false; $go.disabled = false; $end.hidden = true;
   }
   function end() { if (ws) ws.close(); cleanup(); }
   $go.addEventListener('click', e => { e.stopPropagation(); start(); });
