@@ -66,6 +66,8 @@
   .robot-bubble button{font:14px Silkscreen,monospace;color:var(--ink);background:none;padding:6px 0}
   .robot-bubble button:hover,.robot-bubble button:focus-visible{color:${RED}}
   .robot-bubble button:disabled{color:var(--muted)}
+  .robot-bubble .rb-mail{color:${RED};text-decoration:underline;text-underline-offset:3px;font-size:12px;white-space:nowrap}
+  .robot-bubble .rb-mail:hover{color:var(--ink)}
   .robot-bubble .rb-st{color:var(--muted);font-size:9px}`;
   document.head.append(css);
 
@@ -158,7 +160,18 @@
     playing.push(s); s.onended = () => { playing = playing.filter(x => x !== s); };
   }
   const stopPlayback = () => { playing.forEach(s => { try { s.stop(); } catch (e) {} }); playing = []; nextT = 0; };
-  const say = txt => { $t.textContent = txt.replace(/\[[^\]]*\]\s*/g, '').trim(); place(); };
+  // e-mail v texte vždy ako výrazný odkaz (aj keď ho robot vysloví slovami)
+  const MAIL = 'hello@error404creative.com';
+  const mailRe = /hello\s*(?:@|zavin[áa]č|zavinac|\(?at\)?)\s*error\s*404\s*creative\s*(?:\.|bodka|tečka|tecka|dot)\s*com/gi;
+  const say = txt => {
+    const clean = txt.replace(/\[[^\]]*\]\s*/g, '').replace(mailRe, MAIL).trim();
+    $t.replaceChildren();
+    clean.split(MAIL).forEach((part, i) => {
+      if (i) { const a = document.createElement('a'); a.href = 'mailto:' + MAIL; a.textContent = MAIL; a.className = 'rb-mail'; a.addEventListener('click', e => e.stopPropagation()); $t.append(a); }
+      $t.append(document.createTextNode(part));
+    });
+    place();
+  };
   const status = txt => { $st.textContent = txt; };
 
   async function start() {
@@ -214,6 +227,7 @@
     art.classList.remove('is-pointer-over');
     document.querySelector('nav a[href="#portfolio"]')?.click();
   }, true);
+  window.__robotSay = say;
   window.__robotFace = (a, e) => { mouthSvg = wave(a, performance.now() / 1000); eyeState = e; draw(); };
   draw();
 })();
