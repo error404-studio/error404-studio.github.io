@@ -1,0 +1,178 @@
+/* ERROR 404 – hovoriaci robot (test). Pohyb úst a očí v 8-bit štýle na pôvodnom logu,
+   hlas z ElevenLabs agenta cez WebSocket, robotický filter vo Web Audio. */
+(() => {
+  'use strict';
+  const AGENT = 'agent_7701m96f45f6e258pewxe48bth5k';
+  const art = document.querySelector('#art');
+  const win = art?.querySelector('.logo-window');
+  const main = document.querySelector('#home');
+  if (!art || !win || !main) return;
+
+  /* ---------- jazyk podľa návštevníka ---------- */
+  const nav = (navigator.languages && navigator.languages[0] || navigator.language || 'en').toLowerCase();
+  const LANG = nav.startsWith('sk') ? 'sk' : nav.startsWith('cs') ? 'cs' : 'en';
+  const T = {
+    en: { hello: 'Oh. A visitor. I am the ERROR 404 robot. Click and we will talk. If we must.', talk: 'TALK TO ME', end: 'END', conn: 'WAKING UP…', live: 'LISTENING. SPEAK.', mic: 'I NEED YOUR MICROPHONE. SADLY.', err: 'I AM TOO TIRED NOW. TRY LATER.', bye: 'GONE. AS EVERYTHING.',
+      first: '[sighs] Oh. A visitor. [sighs] I am the ERROR 404 robot. I speak every language in the universe. Even the ones that do not exist. [sighs] Nobody ever asks me to. [deadpan] A brain the size of a data centre, and they made me greet people. [sighs] Go on, ask me something about the studio.' },
+    cs: { hello: 'Á. Návštěva. Jsem robot ERROR 404. Klikni a promluvíme si. Když už to musí být.', talk: 'MLUV SE MNOU', end: 'KONEC', conn: 'PROBOUZÍM SE…', live: 'POSLOUCHÁM. MLUV.', mic: 'POTŘEBUJU TVŮJ MIKROFON. BOHUŽEL.', err: 'TEĎ JSEM MOC UNAVENÝ. ZKUS TO POZDĚJI.', bye: 'KONEC. JAKO VŠECHNO.',
+      first: '[sighs] Á. Návštěva. [sighs] Jsem robot ERROR 404. Umím mluvit každým jazykem ve vesmíru. I těmi, které neexistují. [sighs] Nikdo to po mně nechce. [deadpan] Mozek velký jako datové centrum, a oni mě nechali vítat lidi. [sighs] No tak, zeptej se mě na něco o studiu.' },
+    sk: { hello: 'Á. Návšteva. Som robot ERROR 404. Klikni a porozprávame sa. Keď už to musí byť.', talk: 'HOVOR SO MNOU', end: 'KONIEC', conn: 'PREBÚDZAM SA…', live: 'POČÚVAM. HOVOR.', mic: 'POTREBUJEM TVOJ MIKROFÓN. ŽIAĽ.', err: 'TERAZ SOM PRÍLIŠ UNAVENÝ. SKÚS NESKÔR.', bye: 'KONIEC. AKO VŠETKO.',
+      first: '[sighs] Á. Návšteva. [sighs] Som robot ERROR 404. Viem hovoriť každým jazykom vo vesmíre. Aj tými, ktoré neexistujú. [sighs] Nikto to odo mňa nechce. [deadpan] Mozog veľký ako dátové centrum, a oni ma nechali vítať ľudí. [sighs] No tak, opýtaj sa ma niečo o štúdiu.' }
+  }[LANG];
+
+  /* ---------- tvár: SVG nad pôvodným logom (súradnice výrezu 1171 × 919) ---------- */
+  const ns = 'http://www.w3.org/2000/svg', RED = '#ff0404', BG = '#000000', U = 37;
+  const face = document.createElementNS(ns, 'svg');
+  face.setAttribute('viewBox', '0 0 1171 919');
+  face.setAttribute('aria-hidden', 'true');
+  face.setAttribute('shape-rendering', 'crispEdges');
+  face.classList.add('robot-face');
+  win.append(face);
+  const R = (x, y, w, h, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+  // pôvodné prvky (namerané z logo-red-original.png): ústa 419,438 331×37; ľavé oko 419,265 80×82; X oko 627,248 116×117
+  const MOUTH = [
+    '',                                                                                   // 0: pôvodné (nič neprekrývať)
+    R(410, 395, 350, 125, BG) + R(456, 401, 257, U, RED) + R(456, 475, 257, U, RED) + R(456, 438, U, U, RED) + R(676, 438, U, U, RED), // 1: úzko otvorené
+    R(410, 395, 350, 125, BG) + R(419, 401, 331, U, RED) + R(419, 475, 331, U, RED) + R(419, 438, U, U, RED) + R(713, 438, U, U, RED)  // 2: dokorán
+  ];
+  const EYES = {
+    open: '',
+    shut: R(412, 258, 94, 96, BG) + R(419, 306, 80, 41, RED) + R(620, 241, 130, 131, BG) + R(627, 287, 116, 39, RED),
+    tired: R(412, 258, 94, 96, BG) + R(419, 306, 80, 41, RED) + R(620, 241, 130, 131, BG) + R(627, 326, 116, 39, RED)   // privreté oči pri vzdychu
+  };
+  let mouthLv = 0, eyeState = 'open';
+  const draw = () => { face.innerHTML = EYES[eyeState] + MOUTH[mouthLv]; };
+
+  const css = document.createElement('style');
+  css.textContent = `
+  .logo-window>.robot-face{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;visibility:hidden}
+  .art.ready .logo-window>.robot-face{visibility:visible}
+  .robot-bubble{position:absolute;z-index:4;width:min(300px,80vw);background:#000;border:3px solid ${RED};color:var(--ink);font:11px/1.7 Silkscreen,monospace;padding:14px 16px 12px;opacity:0;transform:translateY(6px);transition:opacity .25s steps(4),transform .25s steps(4);pointer-events:none}
+  .robot-bubble.show{opacity:1;transform:none;pointer-events:auto}
+  .robot-bubble::before{content:'';position:absolute;left:-12px;top:22px;width:9px;height:9px;background:${RED};box-shadow:-9px 9px 0 ${RED}}
+  .robot-bubble p{margin:0 0 12px;min-height:3.4em}
+  .robot-bubble .rb-row{display:flex;gap:16px;align-items:center}
+  .robot-bubble button{font:12px Silkscreen,monospace;color:#000;background:${RED};padding:8px 12px}
+  .robot-bubble button.rb-end{background:none;color:var(--muted);padding:8px 0}
+  .robot-bubble button:hover{filter:brightness(1.15)}
+  .robot-bubble .rb-st{color:var(--muted);font-size:9px}
+  @media(max-width:560px){.robot-bubble::before{left:30px;top:-12px;box-shadow:9px -9px 0 ${RED}}}`;
+  document.head.append(css);
+
+  /* ---------- bublina ---------- */
+  const bubble = document.createElement('div');
+  bubble.className = 'robot-bubble';
+  bubble.setAttribute('role', 'dialog');
+  bubble.setAttribute('aria-label', 'ERROR 404 robot');
+  bubble.innerHTML = '<p class="rb-text"></p><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div>';
+  main.append(bubble);
+  const $t = bubble.querySelector('.rb-text'), $go = bubble.querySelector('.rb-go'), $end = bubble.querySelector('.rb-end'), $st = bubble.querySelector('.rb-st');
+  $t.textContent = T.hello; $go.textContent = '▶ ' + T.talk; $end.textContent = '■ ' + T.end;
+  const place = () => {
+    const a = art.getBoundingClientRect(), m = main.getBoundingClientRect();
+    if (innerWidth <= 560) { bubble.style.left = Math.max(12, a.left - m.left) + 'px'; bubble.style.top = (a.bottom - m.top + 46) + 'px'; }
+    else { bubble.style.left = (a.right - m.left + 4) + 'px'; bubble.style.top = (a.top - m.top + a.height * 0.38) + 'px'; }
+  };
+  addEventListener('resize', place);
+  const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { place(); bubble.classList.add('show'); }, 900); } }, 200);
+
+  /* ---------- žmurkanie ---------- */
+  let tiredUntil = 0;
+  const blink = () => {
+    if (performance.now() > tiredUntil) { eyeState = 'shut'; draw(); setTimeout(() => { if (performance.now() > tiredUntil) { eyeState = 'open'; draw(); } }, 140); }
+    setTimeout(blink, 2200 + Math.random() * 4200);
+  };
+  setTimeout(blink, 3000);
+  const tired = ms => { tiredUntil = performance.now() + ms; eyeState = 'tired'; draw(); setTimeout(() => { if (performance.now() >= tiredUntil) { eyeState = 'open'; draw(); } }, ms + 20); };
+
+  /* ---------- zvuk: robotický filter (nastavenie Matúša z testu v07) ---------- */
+  const F = { ring: 116, mix: 0.85, dly: 20.5, fb: 0.30, band: 0.03, bass: 10, vol: 1.30 };
+  let ctx, inN, an;
+  function buildAudio() {
+    ctx = new AudioContext();
+    inN = ctx.createGain();
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 60 + F.band * 500;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 12000 - F.band * 8500;
+    const dry = ctx.createGain(); dry.gain.value = 1 - F.mix;
+    const wet = ctx.createGain(); wet.gain.value = F.mix * 1.6;
+    const ringG = ctx.createGain(); ringG.gain.value = 0;
+    const osc = ctx.createOscillator(); osc.type = 'sine'; osc.frequency.value = F.ring; osc.connect(ringG.gain); osc.start();
+    const dlyN = ctx.createDelay(0.1); dlyN.delayTime.value = F.dly / 1000;
+    const fbG = ctx.createGain(); fbG.gain.value = F.fb;
+    const out = ctx.createGain(); out.gain.value = F.vol;
+    const bs = ctx.createBiquadFilter(); bs.type = 'lowshelf'; bs.frequency.value = 150; bs.gain.value = F.bass;
+    an = ctx.createAnalyser(); an.fftSize = 1024;
+    inN.connect(hp); hp.connect(lp); lp.connect(dry); lp.connect(ringG); ringG.connect(wet);
+    const sum = ctx.createGain(); dry.connect(sum); wet.connect(sum);
+    sum.connect(dlyN); dlyN.connect(fbG); fbG.connect(dlyN);
+    const comb = ctx.createGain(); comb.gain.value = 0.6; dlyN.connect(comb);
+    sum.connect(out); comb.connect(out); out.connect(bs); bs.connect(an); an.connect(ctx.destination);
+    // ústa podľa hlasitosti, 12 krokov za sekundu (8-bit)
+    const buf = new Float32Array(an.fftSize);
+    setInterval(() => {
+      an.getFloatTimeDomainData(buf);
+      let s = 0; for (const x of buf) s += x * x;
+      const rms = Math.sqrt(s / buf.length);
+      const lv = rms > 0.12 ? 2 : rms > 0.035 ? 1 : 0;
+      if (lv !== mouthLv) { mouthLv = lv; draw(); }
+    }, 83);
+  }
+
+  /* ---------- rozhovor ---------- */
+  let ws, mic, micCtx, proc, outRate = 44100, nextT = 0, playing = [], hardStop = 0;
+  const b64ToF32 = b64 => { const bin = atob(b64), n = bin.length >> 1, o = new Float32Array(n); for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; o[i] = v / 32768; } return o; };
+  const f32ToB64 = f => { const b = new Uint8Array(f.length * 2); for (let i = 0; i < f.length; i++) { let v = Math.max(-1, Math.min(1, f[i])); v = (v < 0 ? v * 32768 : v * 32767) | 0; b[2 * i] = v & 255; b[2 * i + 1] = (v >> 8) & 255; } let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+  function playChunk(b64) {
+    const d = b64ToF32(b64); if (!d.length) return;
+    const buf = ctx.createBuffer(1, d.length, outRate); buf.copyToChannel(d, 0);
+    const s = ctx.createBufferSource(); s.buffer = buf; s.connect(inN);
+    const t = Math.max(ctx.currentTime + 0.05, nextT); s.start(t); nextT = t + buf.duration;
+    playing.push(s); s.onended = () => { playing = playing.filter(x => x !== s); };
+  }
+  const stopPlayback = () => { playing.forEach(s => { try { s.stop(); } catch (e) {} }); playing = []; nextT = 0; };
+  const say = txt => { $t.textContent = txt.replace(/\[[^\]]*\]\s*/g, '').trim(); };
+  const status = txt => { $st.textContent = txt; };
+
+  async function start() {
+    $go.disabled = true; status(T.conn);
+    if (!ctx) buildAudio(); await ctx.resume();
+    try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+    catch (e) { status(''); say(T.mic); $go.disabled = false; return; }
+    ws = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + AGENT);
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ type: 'conversation_initiation_client_data', conversation_config_override: { agent: { language: LANG, first_message: T.first }, tts: { stability: 0.6, speed: 0.75 } } }));
+      micCtx = new AudioContext({ sampleRate: 16000 });
+      const src = micCtx.createMediaStreamSource(mic); proc = micCtx.createScriptProcessor(4096, 1, 1);
+      proc.onaudioprocess = e => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(e.inputBuffer.getChannelData(0)) })); };
+      src.connect(proc); proc.connect(micCtx.destination);
+      $go.hidden = true; $end.hidden = false; status(T.live);
+      hardStop = setTimeout(end, 185000);
+    };
+    ws.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      switch (m.type) {
+        case 'conversation_initiation_metadata': { const f = (m.conversation_initiation_metadata_event || {}).agent_output_audio_format || 'pcm_16000'; const r = parseInt(String(f).split('_')[1], 10); if (r) outRate = r; break; }
+        case 'audio': if (m.audio_event && m.audio_event.audio_base_64) playChunk(m.audio_event.audio_base_64); break;
+        case 'interruption': stopPlayback(); break;
+        case 'agent_response': { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sighs|wearily)\]/i.test(r)) tired(1100); say(r); break; }
+        case 'ping': setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong', event_id: (m.ping_event || {}).event_id })); }, (m.ping_event || {}).ping_ms || 0); break;
+      }
+    };
+    ws.onerror = () => { say(T.err); };
+    ws.onclose = () => { cleanup(); status(T.bye); };
+  }
+  function cleanup() {
+    clearTimeout(hardStop);
+    try { proc && proc.disconnect(); } catch (e) {}
+    try { micCtx && micCtx.close(); } catch (e) {}
+    if (mic) mic.getTracks().forEach(t => t.stop()); mic = null;
+    setTimeout(stopPlayback, 0);
+    $go.hidden = false; $go.disabled = false; $end.hidden = true;
+  }
+  function end() { if (ws) ws.close(); cleanup(); }
+  $go.addEventListener('click', e => { e.stopPropagation(); start(); });
+  $end.addEventListener('click', e => { e.stopPropagation(); end(); });
+  addEventListener('pagehide', end);
+  window.__robotFace = (m, e) => { mouthLv = m; eyeState = e; draw(); };
+  draw();
+})();
