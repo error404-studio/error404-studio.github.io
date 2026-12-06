@@ -53,9 +53,9 @@
   .robot-bubble{isolation:isolate}
   .robot-bubble p{margin:0 0 12px;min-height:3.4em}
   .robot-bubble .rb-row{display:flex;gap:16px;align-items:center}
-  .robot-bubble button{font:12px Silkscreen,monospace;color:#000;background:${RED};padding:8px 12px}
-  .robot-bubble button.rb-end{background:none;color:var(--muted);padding:8px 0}
-  .robot-bubble button:hover{filter:brightness(1.15)}
+  .robot-bubble button{font:14px Silkscreen,monospace;color:var(--ink);background:none;padding:6px 0}
+  .robot-bubble button:hover,.robot-bubble button:focus-visible{color:${RED}}
+  .robot-bubble button:disabled{color:var(--muted)}
   .robot-bubble .rb-st{color:var(--muted);font-size:9px}`;
   document.head.append(css);
 
