@@ -66,7 +66,7 @@
   .robot-bubble button{font:14px Silkscreen,monospace;color:var(--ink);background:none;padding:6px 0}
   .robot-bubble button:hover,.robot-bubble button:focus-visible{color:${RED}}
   .robot-bubble button:disabled{color:var(--muted)}
-  .robot-bubble .rb-mail{color:#fff;font:14px/1.6 Arial,Helvetica,sans-serif;letter-spacing:.01em;text-decoration:underline;text-decoration-color:${RED};text-decoration-thickness:2px;text-underline-offset:4px;white-space:nowrap}
+  .robot-bubble .rb-mail{color:#fff;font:17px/1.6 Arial,Helvetica,sans-serif;letter-spacing:.01em;text-decoration:underline;text-decoration-color:${RED};text-decoration-thickness:2px;text-underline-offset:4px;white-space:nowrap}
   .robot-bubble .rb-mail:hover{text-decoration-thickness:3px}
   .robot-bubble .rb-st{color:var(--muted);font-size:9px}`;
   document.head.append(css);
