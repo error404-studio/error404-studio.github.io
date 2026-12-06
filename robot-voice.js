@@ -202,6 +202,18 @@
   $go.addEventListener('click', e => { e.stopPropagation(); start(); });
   $end.addEventListener('click', e => { e.stopPropagation(); end(); });
   addEventListener('pagehide', end);
+
+  /* ---------- klik na robota otvorí WORK (hra je v bubline) ---------- */
+  const gh = art.querySelector('.logo-game-hint'), th = art.querySelector('.logo-game-touch-hint');
+  if (gh) gh.textContent = 'CLICK TO SEE WORK';
+  if (th) th.textContent = 'TAP TO SEE WORK';
+  art.setAttribute('aria-label', 'Open work');
+  main.addEventListener('click', e => {
+    if (!art.contains(e.target)) return;
+    e.stopPropagation(); e.preventDefault();
+    art.classList.remove('is-pointer-over');
+    document.querySelector('nav a[href="#portfolio"]')?.click();
+  }, true);
   window.__robotFace = (a, e) => { mouthSvg = wave(a, performance.now() / 1000); eyeState = e; draw(); };
   draw();
 })();
