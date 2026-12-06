@@ -47,9 +47,10 @@
   css.textContent = `
   .logo-window>.robot-face{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;visibility:hidden}
   .art.ready .logo-window>.robot-face{visibility:visible}
-  .robot-bubble{position:absolute;z-index:4;width:min(300px,80vw);background:#000;border:3px solid ${RED};color:var(--ink);font:11px/1.7 Silkscreen,monospace;padding:14px 16px 12px;opacity:0;transform:translateY(6px);transition:opacity .25s steps(4),transform .25s steps(4);pointer-events:none}
+  .robot-bubble{position:absolute;z-index:4;width:min(300px,80vw);background:none;color:var(--ink);font:11px/1.7 Silkscreen,monospace;padding:14px 16px 12px;opacity:0;transform:translateY(6px);transition:opacity .25s steps(4),transform .25s steps(4);pointer-events:none}
   .robot-bubble.show{opacity:1;transform:none;pointer-events:auto}
-  .robot-bubble::before{content:'';position:absolute;left:calc(50% - 4px);bottom:-12px;width:9px;height:9px;background:${RED};box-shadow:9px 9px 0 ${RED}}
+  .robot-bubble>svg.rb-shape{position:absolute;left:-3px;top:-3px;z-index:-1;overflow:visible}
+  .robot-bubble{isolation:isolate}
   .robot-bubble p{margin:0 0 12px;min-height:3.4em}
   .robot-bubble .rb-row{display:flex;gap:16px;align-items:center}
   .robot-bubble button{font:12px Silkscreen,monospace;color:#000;background:${RED};padding:8px 12px}
@@ -63,16 +64,30 @@
   bubble.className = 'robot-bubble';
   bubble.setAttribute('role', 'dialog');
   bubble.setAttribute('aria-label', 'ERROR 404 robot');
-  bubble.innerHTML = '<p class="rb-text"></p><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div>';
+  bubble.innerHTML = '<svg class="rb-shape" aria-hidden="true" shape-rendering="crispEdges"><path fill="#000" stroke="' + RED + '" stroke-width="6"/></svg><p class="rb-text"></p><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div>';
   main.append(bubble);
   const $t = bubble.querySelector('.rb-text'), $go = bubble.querySelector('.rb-go'), $end = bubble.querySelector('.rb-end'), $st = bubble.querySelector('.rb-st');
   $t.textContent = T.hello; $go.textContent = '▶ ' + T.talk; $end.textContent = '■ ' + T.end;
+  // 8-bit bublina: schodíkové rohy a schodíkový chvost vľavo dole
+  const shape = () => {
+    const W = bubble.offsetWidth, H = bubble.offsetHeight, p = 4, o = 3;
+    const pts = [[0,3*p],[p,3*p],[p,2*p],[2*p,2*p],[2*p,p],[3*p,p],[3*p,0],
+      [W-3*p,0],[W-3*p,p],[W-2*p,p],[W-2*p,2*p],[W-p,2*p],[W-p,3*p],[W,3*p],
+      [W,H-3*p],[W-p,H-3*p],[W-p,H-2*p],[W-2*p,H-2*p],[W-2*p,H-p],[W-3*p,H-p],[W-3*p,H],
+      [50,H],[50,H+8],[38,H+8],[38,H+16],[26,H+16],[26,H+24],[16,H+24],[16,H],
+      [3*p,H],[3*p,H-p],[2*p,H-p],[2*p,H-2*p],[p,H-2*p],[p,H-3*p],[0,H-3*p]];
+    const svg = bubble.querySelector('.rb-shape');
+    svg.setAttribute('width', W + 2 * o); svg.setAttribute('height', H + 24 + 2 * o);
+    svg.querySelector('path').setAttribute('d', 'M' + pts.map(([x, y]) => (x + o) + ' ' + (y + o)).join('L') + 'Z');
+  };
   const place = () => {
-    const a = art.getBoundingClientRect(), m = main.getBoundingClientRect();
+    shape();
+    const a = win.getBoundingClientRect(), m = main.getBoundingClientRect();
     const w = bubble.offsetWidth, h = bubble.offsetHeight;
-    const left = Math.min(Math.max(12, a.left - m.left + a.width / 2 - w / 2), m.width - w - 12);
+    // ľavý dolný roh bubliny tesne vpravo nad hlavou (hlava končí na 78 % šírky výrezu, temeno na 29 % výšky)
+    const left = Math.min(Math.max(12, a.left - m.left + a.width * 0.80), m.width - w - 12);
     bubble.style.left = left + 'px';
-    bubble.style.top = (a.top - m.top - h - (innerWidth <= 560 ? 58 : 34)) + 'px';
+    bubble.style.top = (innerWidth <= 560 ? a.top - m.top - h - 64 : Math.max(4, a.top - m.top + a.height * 0.24 - h - 26)) + 'px';
   };
   addEventListener('resize', place);
   const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { place(); bubble.classList.add('show'); }, 900); } }, 200);
