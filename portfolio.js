@@ -37,10 +37,16 @@
   async function playFilm(film,media,poster,status){
     releasePlayer();status.hidden=true;
     const video=document.createElement('video');
-    video.controls=true;video.playsInline=true;video.preload='none';video.poster=film.poster;
+    video.controls=true;video.playsInline=false;video.preload='none';video.poster=film.poster;
     video.setAttribute('aria-label',film.title+' film');video.tabIndex=0;
     const state={video,poster,hls:null};current=state;
     poster.hidden=true;media.append(video);video.focus();
+    // Play = rovno celá obrazovka (v tom istom kliku); po zatvorení celej obrazovky sa vráti náhľad.
+    const goFull=video.requestFullscreen||video.webkitRequestFullscreen;
+    if(goFull){try{const r=goFull.call(video);if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+    const leftFull=()=>{if(current===state&&!(document.fullscreenElement||document.webkitFullscreenElement))releasePlayer();};
+    video.addEventListener('fullscreenchange',leftFull);video.addEventListener('webkitfullscreenchange',leftFull);
+    video.addEventListener('webkitendfullscreen',()=>{if(current===state)releasePlayer();});
     const failed=()=>{
       if(current!==state)return;
       releasePlayer();

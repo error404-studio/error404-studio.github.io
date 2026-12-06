@@ -227,7 +227,5 @@
     art.classList.remove('is-pointer-over');
     document.querySelector('nav a[href="#portfolio"]')?.click();
   }, true);
-  window.__robotSay = say;
-  window.__robotFace = (a, e) => { mouthSvg = wave(a, performance.now() / 1000); eyeState = e; draw(); };
   draw();
 })();
