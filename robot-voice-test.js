@@ -63,7 +63,7 @@
   .robot-bubble>svg.rb-shape{position:absolute;left:-3px;top:-3px;z-index:-1;overflow:visible}
   .robot-bubble{isolation:isolate}
   .robot-bubble p{margin:0 0 12px;min-height:3.4em}
-  @media(max-width:700px){.robot-bubble{padding:8px 14px 6px;font-size:10px;display:flex;flex-direction:column}.robot-bubble p{min-height:0;margin:0 0 6px;overflow:hidden;flex:1 1 auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,4)}body.rb-mobile .art .logo-game-touch-hint{visibility:hidden}.robot-bubble .rb-row{flex-wrap:nowrap;gap:18px}.robot-bubble button{font-size:12px;padding:4px 0}.robot-bubble .rb-mail{font-size:14px}}
+  @media(max-width:760px){.robot-bubble{padding:8px 14px 6px;font-size:10px;display:flex;flex-direction:column}.robot-bubble p{min-height:0;margin:0 0 6px;overflow:hidden;flex:1 1 auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,4)}body.rb-mobile .art .logo-game-touch-hint{visibility:hidden}.robot-bubble .rb-row{flex-wrap:nowrap;gap:18px}.robot-bubble button{font-size:12px;padding:4px 0}.robot-bubble .rb-mail{font-size:14px}}
   .robot-bubble .rb-row{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center}
   .robot-bubble button{font:14px Silkscreen,monospace;color:var(--ink);background:none;padding:6px 0}
   .robot-bubble button:hover,.robot-bubble button:focus-visible{color:${RED}}
@@ -85,7 +85,7 @@
   $t.textContent = T.hello; $go.textContent = '▶ ' + T.talk; $game.textContent = '▶ ' + T.game;
   $game.addEventListener('click', e => { e.stopPropagation(); location.assign('404.html?play=1'); }); $end.textContent = '■ ' + T.end;
   // 8-bit bublina: schodíkové rohy a schodíkový chvost vľavo dole
-  const mobile = () => innerWidth <= 700;
+  const mobile = () => innerWidth <= 760;
   const shape = () => {
     const W = bubble.offsetWidth, H = bubble.offsetHeight, p = 4, o = 3, up = false, tx = +(bubble.dataset.tail || 0);
     const pts = [[0,3*p],[p,3*p],[p,2*p],[2*p,2*p],[2*p,p],[3*p,p],[3*p,0],

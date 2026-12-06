@@ -29,6 +29,11 @@ body[data-variant="menu-live"] .hero-type br{display:none}
 body[data-variant="menu-live"] .slogan-trigger{text-align:center}
 body[data-variant="menu-live"] .slogan-hint{left:50%;transform:translateX(-50%);margin-top:10px}
 }
+@media(max-width:760px){
+/* mobil: robot a nápisy nižšie, aby bublina mala miesto pod menu (Matúš, 7. 12. 2026) */
+body[data-variant="menu-live"] .art{top:calc(50% + 8px)}
+body[data-variant="menu-live"] .hero-type{top:86svh}
+}
 </style>
 </head>
 <body data-menu-style="pixels" data-variant="menu-live">
@@ -56,7 +61,7 @@ body[data-variant="menu-live"] .slogan-hint{left:50%;transform:translateX(-50%);
 <script src="portfolio-test.js?v=t15"></script>
 <script src="intro-text.js"></script>
 <script src="robot-tongue.js"></script>
-<script src="robot-voice-test.js?v=t16"></script>
+<script src="robot-voice-test.js?v=t17"></script>
 <script src="contact-pacman.js?v=public19-20260928"></script>
 </body>
 </html>
