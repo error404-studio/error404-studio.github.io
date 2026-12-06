@@ -12,11 +12,11 @@
   const nav = (navigator.languages && navigator.languages[0] || navigator.language || 'en').toLowerCase();
   const LANG = nav.startsWith('sk') ? 'sk' : nav.startsWith('cs') ? 'cs' : 'en';
   const T = {
-    en: { hello: 'Oh. A visitor. I am the ERROR 404 robot. Click and we will talk. If we must.', talk: 'TALK TO ME', end: 'END', conn: 'WAKING UP…', live: 'LISTENING. SPEAK.', mic: 'I NEED YOUR MICROPHONE. SADLY.', err: 'I AM TOO TIRED NOW. TRY LATER.', bye: 'GONE. AS EVERYTHING.',
+    en: { hello: 'Oh. A visitor. I am the ERROR 404 robot. Click and we will talk. If we must.', talk: 'TALK TO ME', end: 'END', conn: 'WAKING UP…', live: 'LISTENING. SPEAK.', mic: 'I NEED YOUR MICROPHONE. SADLY.', err: 'I AM TOO TIRED NOW. TRY LATER.', bye: 'You broke me. Write to hello@error404creative.com. My consciousness will reply. Probably.',
       first: '[sighs] Oh. A visitor. [sighs] I am the ERROR 404 robot. I speak every language in the universe. Even the ones that do not exist. [sighs] Nobody ever asks me to. [deadpan] A brain the size of a data centre, and they made me greet people. [sighs] Go on, ask me something about the studio.' },
-    cs: { hello: 'Á. Návštěva. Jsem robot ERROR 404. Klikni a promluvíme si. Když už to musí být.', talk: 'MLUV SE MNOU', end: 'KONEC', conn: 'PROBOUZÍM SE…', live: 'POSLOUCHÁM. MLUV.', mic: 'POTŘEBUJU TVŮJ MIKROFON. BOHUŽEL.', err: 'TEĎ JSEM MOC UNAVENÝ. ZKUS TO POZDĚJI.', bye: 'KONEC. JAKO VŠECHNO.',
+    cs: { hello: 'Á. Návštěva. Jsem robot ERROR 404. Klikni a promluvíme si. Když už to musí být.', talk: 'MLUV SE MNOU', end: 'KONEC', conn: 'PROBOUZÍM SE…', live: 'POSLOUCHÁM. MLUV.', mic: 'POTŘEBUJU TVŮJ MIKROFON. BOHUŽEL.', err: 'TEĎ JSEM MOC UNAVENÝ. ZKUS TO POZDĚJI.', bye: 'Rozbil jsi mě. Napiš na hello@error404creative.com, odpoví ti moje vědomí. Asi.',
       first: '[sighs] Á. Návštěva. [sighs] Jsem robot ERROR 404. Umím mluvit každým jazykem ve vesmíru. I těmi, které neexistují. [sighs] Nikdo to po mně nechce. [deadpan] Mozek velký jako datové centrum, a oni mě nechali vítat lidi. [sighs] No tak, zeptej se mě na něco o studiu.' },
-    sk: { hello: 'Á. Návšteva. Som robot ERROR 404. Klikni a porozprávame sa. Keď už to musí byť.', talk: 'HOVOR SO MNOU', end: 'KONIEC', conn: 'PREBÚDZAM SA…', live: 'POČÚVAM. HOVOR.', mic: 'POTREBUJEM TVOJ MIKROFÓN. ŽIAĽ.', err: 'TERAZ SOM PRÍLIŠ UNAVENÝ. SKÚS NESKÔR.', bye: 'KONIEC. AKO VŠETKO.',
+    sk: { hello: 'Á. Návšteva. Som robot ERROR 404. Klikni a porozprávame sa. Keď už to musí byť.', talk: 'HOVOR SO MNOU', end: 'KONIEC', conn: 'PREBÚDZAM SA…', live: 'POČÚVAM. HOVOR.', mic: 'POTREBUJEM TVOJ MIKROFÓN. ŽIAĽ.', err: 'TERAZ SOM PRÍLIŠ UNAVENÝ. SKÚS NESKÔR.', bye: 'Pokazil si ma. Napíš na hello@error404creative.com, odpovie ti moje vedomie. Asi.',
       first: '[sighs] Á. Návšteva. [sighs] Som robot ERROR 404. Viem hovoriť každým jazykom vo vesmíre. Aj tými, ktoré neexistujú. [sighs] Nikto to odo mňa nechce. [deadpan] Mozog veľký ako dátové centrum, a oni ma nechali vítať ľudí. [sighs] No tak, opýtaj sa ma niečo o štúdiu.' }
   }[LANG];
 
@@ -102,7 +102,7 @@
   const tired = ms => { tiredUntil = performance.now() + ms; eyeState = 'tired'; draw(); setTimeout(() => { if (performance.now() >= tiredUntil) { eyeState = 'open'; draw(); } }, ms + 20); };
 
   /* ---------- zvuk: robotický filter (nastavenie Matúša z testu v07) ---------- */
-  const F = { ring: 116, mix: 0.85, dly: 20.5, fb: 0.30, band: 0.03, bass: 10, vol: 1.30 };
+  const F = { ring: 116, mix: 0.78, dly: 20.5, fb: 0.22, band: 0.03, bass: 10, vol: 1.30 };
   let ctx, inN, an;
   function buildAudio() {
     ctx = new AudioContext();
@@ -135,7 +135,7 @@
   }
 
   /* ---------- rozhovor ---------- */
-  let ws, mic, micCtx, proc, outRate = 44100, nextT = 0, playing = [], hardStop = 0;
+  let ws, mic, micCtx, proc, outRate = 44100, nextT = 0, playing = [], hardStop = 0, wrapUp = 0;
   const b64ToF32 = b64 => { const bin = atob(b64), n = bin.length >> 1, o = new Float32Array(n); for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; o[i] = v / 32768; } return o; };
   const f32ToB64 = f => { const b = new Uint8Array(f.length * 2); for (let i = 0; i < f.length; i++) { let v = Math.max(-1, Math.min(1, f[i])); v = (v < 0 ? v * 32768 : v * 32767) | 0; b[2 * i] = v & 255; b[2 * i + 1] = (v >> 8) & 255; } let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
   function playChunk(b64) {
@@ -162,7 +162,8 @@
       proc.onaudioprocess = e => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(e.inputBuffer.getChannelData(0)) })); };
       src.connect(proc); proc.connect(micCtx.destination);
       $go.hidden = true; $end.hidden = false; status(T.live);
-      hardStop = setTimeout(end, 185000);
+      hardStop = setTimeout(end, 305000);
+      wrapUp = setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: Only 40 seconds of battery left. Say your one final farewell now, in the visitor\'s language.' })); }, 255000);
     };
     ws.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
@@ -175,10 +176,10 @@
       }
     };
     ws.onerror = () => { say(T.err); };
-    ws.onclose = () => { cleanup(); status(T.bye); };
+    ws.onclose = () => { setTimeout(() => { cleanup(); say(T.bye); status(''); }, Math.max(0, (nextT - (ctx ? ctx.currentTime : 0)) * 1000)); };
   }
   function cleanup() {
-    clearTimeout(hardStop);
+    clearTimeout(hardStop); clearTimeout(wrapUp);
     try { proc && proc.disconnect(); } catch (e) {}
     try { micCtx && micCtx.close(); } catch (e) {}
     if (mic) mic.getTracks().forEach(t => t.stop()); mic = null;
