@@ -40,14 +40,24 @@
     shut: R(412, 258, 94, 96, BG) + R(419, 306, 80, 41, RED) + R(620, 241, 130, 131, BG) + R(627, 287, 116, 39, RED),
     tired: R(412, 258, 94, 96, BG) + R(419, 306, 80, 41, RED) + R(620, 241, 130, 131, BG) + R(627, 326, 116, 39, RED)   // privreté oči pri vzdychu
   };
-  let mouthLv = 0, eyeState = 'open';
-  const draw = () => { face.innerHTML = EYES[eyeState] + MOUTH[mouthLv]; };
+  let mouthLv = 0, eyeState = 'open', mouthSvg = '';
+  // ústa ako vlna: 9 pixelov pôvodnej čiary úst sa vlní podľa hlasitosti (zvolený variant D)
+  const wave = (a, t) => {
+    if (a < 0.1) return '';
+    let o = R(410, 395, 350, 125, BG);
+    for (let c = 0; c < 9; c++) {
+      const k = Math.max(-1, Math.min(1, Math.round(Math.sin(c * 0.95 + t * 14) * a * 1.7)));
+      o += R(419 + c * 37, 438 + k * 37, c === 8 ? 35 : 37, U, RED);
+    }
+    return o;
+  };
+  const draw = () => { face.innerHTML = EYES[eyeState] + (mouthSvg || MOUTH[mouthLv]); };
 
   const css = document.createElement('style');
   css.textContent = `
   .logo-window>.robot-face{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;visibility:hidden}
   .art.ready .logo-window>.robot-face{visibility:visible}
-  .robot-bubble{position:absolute;z-index:4;width:min(300px,80vw);background:none;color:var(--ink);font:11px/1.7 Silkscreen,monospace;padding:14px 16px 12px;opacity:0;transform:translateY(6px);transition:opacity .25s steps(4),transform .25s steps(4);pointer-events:none}
+  .robot-bubble{position:absolute;z-index:10;width:min(300px,80vw);background:none;color:var(--ink);font:11px/1.7 Silkscreen,monospace;padding:14px 16px 12px;opacity:0;transform:translateY(6px);transition:opacity .25s steps(4),transform .25s steps(4);pointer-events:none}
   .robot-bubble.show{opacity:1;transform:none;pointer-events:auto}
   .robot-bubble>svg.rb-shape{position:absolute;left:-3px;top:-3px;z-index:-1;overflow:visible}
   .robot-bubble{isolation:isolate}
@@ -129,8 +139,8 @@
       an.getFloatTimeDomainData(buf);
       let s = 0; for (const x of buf) s += x * x;
       const rms = Math.sqrt(s / buf.length);
-      const lv = rms > 0.12 ? 2 : rms > 0.035 ? 1 : 0;
-      if (lv !== mouthLv) { mouthLv = lv; draw(); }
+      const m = wave(Math.min(1, rms / 0.15), performance.now() / 1000);
+      if (m !== mouthSvg) { mouthSvg = m; draw(); }
     }, 83);
   }
 
@@ -190,6 +200,6 @@
   $go.addEventListener('click', e => { e.stopPropagation(); start(); });
   $end.addEventListener('click', e => { e.stopPropagation(); end(); });
   addEventListener('pagehide', end);
-  window.__robotFace = (m, e) => { mouthLv = m; eyeState = e; draw(); };
+  window.__robotFace = (a, e) => { mouthSvg = wave(a, performance.now() / 1000); eyeState = e; draw(); };
   draw();
 })();
