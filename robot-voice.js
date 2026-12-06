@@ -49,14 +49,13 @@
   .art.ready .logo-window>.robot-face{visibility:visible}
   .robot-bubble{position:absolute;z-index:4;width:min(300px,80vw);background:#000;border:3px solid ${RED};color:var(--ink);font:11px/1.7 Silkscreen,monospace;padding:14px 16px 12px;opacity:0;transform:translateY(6px);transition:opacity .25s steps(4),transform .25s steps(4);pointer-events:none}
   .robot-bubble.show{opacity:1;transform:none;pointer-events:auto}
-  .robot-bubble::before{content:'';position:absolute;left:-12px;top:22px;width:9px;height:9px;background:${RED};box-shadow:-9px 9px 0 ${RED}}
+  .robot-bubble::before{content:'';position:absolute;left:calc(50% - 4px);bottom:-12px;width:9px;height:9px;background:${RED};box-shadow:9px 9px 0 ${RED}}
   .robot-bubble p{margin:0 0 12px;min-height:3.4em}
   .robot-bubble .rb-row{display:flex;gap:16px;align-items:center}
   .robot-bubble button{font:12px Silkscreen,monospace;color:#000;background:${RED};padding:8px 12px}
   .robot-bubble button.rb-end{background:none;color:var(--muted);padding:8px 0}
   .robot-bubble button:hover{filter:brightness(1.15)}
-  .robot-bubble .rb-st{color:var(--muted);font-size:9px}
-  @media(max-width:560px){.robot-bubble::before{left:30px;top:-12px;box-shadow:9px -9px 0 ${RED}}}`;
+  .robot-bubble .rb-st{color:var(--muted);font-size:9px}`;
   document.head.append(css);
 
   /* ---------- bublina ---------- */
@@ -70,8 +69,10 @@
   $t.textContent = T.hello; $go.textContent = '▶ ' + T.talk; $end.textContent = '■ ' + T.end;
   const place = () => {
     const a = art.getBoundingClientRect(), m = main.getBoundingClientRect();
-    if (innerWidth <= 560) { bubble.style.left = Math.max(12, a.left - m.left) + 'px'; bubble.style.top = (a.bottom - m.top + 46) + 'px'; }
-    else { bubble.style.left = (a.right - m.left + 4) + 'px'; bubble.style.top = (a.top - m.top + a.height * 0.38) + 'px'; }
+    const w = bubble.offsetWidth, h = bubble.offsetHeight;
+    const left = Math.min(Math.max(12, a.left - m.left + a.width / 2 - w / 2), m.width - w - 12);
+    bubble.style.left = left + 'px';
+    bubble.style.top = (a.top - m.top - h - (innerWidth <= 560 ? 58 : 34)) + 'px';
   };
   addEventListener('resize', place);
   const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { place(); bubble.classList.add('show'); }, 900); } }, 200);
@@ -130,7 +131,7 @@
     playing.push(s); s.onended = () => { playing = playing.filter(x => x !== s); };
   }
   const stopPlayback = () => { playing.forEach(s => { try { s.stop(); } catch (e) {} }); playing = []; nextT = 0; };
-  const say = txt => { $t.textContent = txt.replace(/\[[^\]]*\]\s*/g, '').trim(); };
+  const say = txt => { $t.textContent = txt.replace(/\[[^\]]*\]\s*/g, '').trim(); place(); };
   const status = txt => { $st.textContent = txt; };
 
   async function start() {
