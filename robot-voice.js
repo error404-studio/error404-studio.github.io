@@ -84,7 +84,7 @@
   const $t = bubble.querySelector('.rb-text'), $go = bubble.querySelector('.rb-go'), $end = bubble.querySelector('.rb-end'), $st = bubble.querySelector('.rb-st');
   const $game = bubble.querySelector('.rb-game');
   $t.textContent = T.hello; $go.textContent = '▶ ' + T.talk; $game.textContent = '▶ ' + T.game;
-  $game.addEventListener('click', e => { e.stopPropagation(); location.assign('404.html?play=1'); }); $end.textContent = '■ ' + T.end;
+  $game.addEventListener('click', e => { e.stopPropagation(); if (ws && ws.readyState < 2) { quiet = true; end(); } location.assign('404.html?play=1'); }); $end.textContent = '■ ' + T.end;
   // 8-bit bublina: schodíkové rohy a schodíkový chvost vľavo dole
   const mobile = () => innerWidth <= 760;
   const shape = () => {
@@ -225,6 +225,21 @@
   };
   const status = txt => { $st.textContent = txt; };
 
+  // robot sám otvorí hru alebo sekciu webu (nástroj open_page v agentovi); najprv dohovorí rozlúčku
+  let pagePending = null, lastAudio = 0, quiet = false;
+  const openPage = page => {
+    if (pagePending) return; pagePending = page || 'game';
+    const t0 = Date.now();
+    const go = () => {
+      const left = ctx ? nextT - ctx.currentTime : 0;
+      if ((left > 0.05 || Date.now() - lastAudio < 1200) && Date.now() - t0 < 15000) return setTimeout(go, 200);
+      const p = pagePending; pagePending = null; quiet = true; end();
+      if (p === 'game') location.assign('404.html?play=1');
+      else document.querySelector('nav a[href="#' + ({ work: 'portfolio', contact: 'contact', about: 'about' }[p] || 'portfolio') + '"]')?.click();
+    };
+    setTimeout(go, 300);
+  };
+
   async function start() {
     $go.disabled = true; status(T.conn);
     if (!ctx) buildAudio(); await ctx.resume();
@@ -241,7 +256,7 @@
       const src = micCtx.createMediaStreamSource(mic); proc = micCtx.createScriptProcessor(4096, 1, 1);
       proc.onaudioprocess = e => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(e.inputBuffer.getChannelData(0)) })); };
       src.connect(proc); proc.connect(micCtx.destination);
-      $go.hidden = true; $game.hidden = true; $end.hidden = false; status(T.live);
+      $go.hidden = true; $game.hidden = false; $end.hidden = false; status(T.live);
       hardStop = setTimeout(end, 305000);
       wrapUp = setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: Only 40 seconds of battery left. Say your one final farewell now, in the visitor\'s language.' })); }, 255000);
     };
@@ -249,19 +264,20 @@
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       switch (m.type) {
         case 'conversation_initiation_metadata': { const f = (m.conversation_initiation_metadata_event || {}).agent_output_audio_format || 'pcm_16000'; const r = parseInt(String(f).split('_')[1], 10); if (r) outRate = r; break; }
-        case 'audio': if (m.audio_event && m.audio_event.audio_base_64) playChunk(m.audio_event.audio_base_64); break;
+        case 'audio': if (m.audio_event && m.audio_event.audio_base_64) { lastAudio = Date.now(); playChunk(m.audio_event.audio_base_64); } break;
+        case 'client_tool_call': { const c = m.client_tool_call || {}; if (c.tool_name === 'open_page') openPage((c.parameters || {}).page); break; }
         case 'interruption': stopPlayback(); break;
         case 'agent_response': { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sighs|wearily)\]/i.test(r)) tired(1100); say(r); break; }
         case 'ping': setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong', event_id: (m.ping_event || {}).event_id })); }, (m.ping_event || {}).ping_ms || 0); break;
       }
     };
     ws.onerror = () => { say(T.err); };
-    ws.onclose = () => { setTimeout(() => { cleanup(); say(T.bye); status(''); }, Math.max(0, (nextT - (ctx ? ctx.currentTime : 0)) * 1000)); };
+    ws.onclose = () => { if (quiet) { quiet = false; cleanup(); say(T.hello); status(''); return; } setTimeout(() => { cleanup(); say(T.bye); status(''); }, Math.max(0, (nextT - (ctx ? ctx.currentTime : 0)) * 1000)); };
   }
   function cleanup() {
     clearTimeout(hardStop); clearTimeout(wrapUp);
     try { proc && proc.disconnect(); } catch (e) {}
-    try { micCtx && micCtx.close(); } catch (e) {}
+    try { if (micCtx && micCtx.state !== 'closed') micCtx.close().catch(() => {}); } catch (e) {}
     if (mic) mic.getTracks().forEach(t => t.stop()); mic = null;
     setTimeout(stopPlayback, 0);
     $go.hidden = false; $game.hidden = false; $go.disabled = false; $end.hidden = true;
