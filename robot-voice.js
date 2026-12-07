@@ -226,14 +226,15 @@
   const status = txt => { $st.textContent = txt; };
 
   // robot sám otvorí hru alebo sekciu webu (nástroj open_page v agentovi); najprv dohovorí rozlúčku
-  let pagePending = null, lastAudio = 0, quiet = false;
+  let pagePending = null, lastAudio = 0, quiet = false, muteRest = false, saidBefore = false;
   const openPage = page => {
-    if (pagePending) return; pagePending = page || 'game';
+    if (pagePending) return; pagePending = page || 'game'; saidBefore = Date.now() - lastAudio < 3000;   // rozlúčka už zaznela pred nástrojom?
     const t0 = Date.now();
     const go = () => {
       const left = ctx ? nextT - ctx.currentTime : 0;
       if ((left > 0.05 || Date.now() - lastAudio < 1200) && Date.now() - t0 < 15000) return setTimeout(go, 200);
       const p = pagePending; pagePending = null; quiet = true; end();
+      if (p === 'close') return;   // robot sa vypol sám; bublina sa vráti na úvod
       if (p === 'game') location.assign('404.html?play=1');
       else document.querySelector('nav a[href="#' + ({ work: 'portfolio', contact: 'contact', about: 'about' }[p] || 'portfolio') + '"]')?.click();
     };
@@ -241,6 +242,7 @@
   };
 
   async function start() {
+    pagePending = null; muteRest = false;
     $go.disabled = true; status(T.conn);
     if (!ctx) buildAudio(); await ctx.resume();
     // pred oknom prehliadača: veta robota v našej bubline (ak mikrofón ešte nie je povolený)
@@ -264,10 +266,10 @@
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       switch (m.type) {
         case 'conversation_initiation_metadata': { const f = (m.conversation_initiation_metadata_event || {}).agent_output_audio_format || 'pcm_16000'; const r = parseInt(String(f).split('_')[1], 10); if (r) outRate = r; break; }
-        case 'audio': if (m.audio_event && m.audio_event.audio_base_64) { lastAudio = Date.now(); playChunk(m.audio_event.audio_base_64); } break;
-        case 'client_tool_call': { const c = m.client_tool_call || {}; if (c.tool_name === 'open_page') openPage((c.parameters || {}).page); break; }
+        case 'audio': if (muteRest) break; if (m.audio_event && m.audio_event.audio_base_64) { lastAudio = Date.now(); playChunk(m.audio_event.audio_base_64); } break;
+        case 'client_tool_call': { const c = m.client_tool_call || {}; if (c.tool_name === 'open_page') openPage((c.parameters || {}).page); else if (c.tool_name === 'end_conversation') openPage('close'); break; }
         case 'interruption': stopPlayback(); break;
-        case 'agent_response': { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sighs|wearily)\]/i.test(r)) tired(1100); say(r); break; }
+        case 'agent_response': if (pagePending) { if (saidBefore) { muteRest = true; break; } saidBefore = true; } { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sighs|wearily)\]/i.test(r)) tired(1100); say(r); break; }
         case 'ping': setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong', event_id: (m.ping_event || {}).event_id })); }, (m.ping_event || {}).ping_ms || 0); break;
       }
     };
