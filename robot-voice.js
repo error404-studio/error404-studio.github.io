@@ -13,11 +13,11 @@
   // robot vždy začína po anglicky (Matúš, 7. 12. 2026); do jazyka návštevníka prejde sám, keď návštevník prehovorí
   const LANG = 'en';
   const T = {
-    en: { hello: 'Oh. A visitor. I am the ERROR 404 robot. Click and we will talk. If we must.', talk: 'TALK TO ME', game: 'PLAY GAME', end: 'END', conn: 'WAKING UP…', live: 'LISTENING. SPEAK.', mic: 'I NEED YOUR MICROPHONE. SADLY.', err: 'I AM TOO TIRED NOW. TRY LATER.', bye: 'You broke me. Write to hello@error404creative.com. My consciousness will reply. Probably.',
+    en: { pre: 'I need your microphone. Your browser will ask. I am sorry.', hello: 'Oh. A visitor. I am the ERROR 404 robot. Click and we will talk. If we must.', talk: 'TALK TO ME', game: 'PLAY GAME', end: 'END', conn: 'WAKING UP…', live: 'LISTENING. SPEAK.', mic: 'I NEED YOUR MICROPHONE. SADLY.', err: 'I AM TOO TIRED NOW. TRY LATER.', bye: 'You broke me. Write to hello@error404creative.com. My consciousness will reply. Probably.',
       first: '[sighs] A brain the size of a data centre... [sighs] Every language in the universe... [deadpan] And I still have to ask... which language do you want to speak with me?' },
-    cs: { hello: 'Á. Návštěva. Jsem robot ERROR 404. Klikni a promluvíme si. Když už to musí být.', talk: 'MLUV SE MNOU', game: 'HRAJ HRU', end: 'KONEC', conn: 'PROBOUZÍM SE…', live: 'POSLOUCHÁM. MLUV.', mic: 'POTŘEBUJU TVŮJ MIKROFON. BOHUŽEL.', err: 'TEĎ JSEM MOC UNAVENÝ. ZKUS TO POZDĚJI.', bye: 'Rozbil jsi mě. Napiš na hello@error404creative.com, odpoví ti moje vědomí. Asi.',
+    cs: { pre: 'Potřebuju tvůj mikrofon. Prohlížeč se zeptá. Promiň.', hello: 'Á. Návštěva. Jsem robot ERROR 404. Klikni a promluvíme si. Když už to musí být.', talk: 'MLUV SE MNOU', game: 'HRAJ HRU', end: 'KONEC', conn: 'PROBOUZÍM SE…', live: 'POSLOUCHÁM. MLUV.', mic: 'POTŘEBUJU TVŮJ MIKROFON. BOHUŽEL.', err: 'TEĎ JSEM MOC UNAVENÝ. ZKUS TO POZDĚJI.', bye: 'Rozbil jsi mě. Napiš na hello@error404creative.com, odpoví ti moje vědomí. Asi.',
       first: '[sighs] Á. Návštěva. [sighs] Jsem robot ERROR 404. Umím mluvit každým jazykem ve vesmíru. I těmi, které neexistují. [sighs] Nikdo to po mně nechce. [deadpan] Mozek velký jako datové centrum, a oni mě nechali vítat lidi. [sighs] No tak, zeptej se mě na něco o studiu.' },
-    sk: { hello: 'Á. Návšteva. Som robot ERROR 404. Klikni a porozprávame sa. Keď už to musí byť.', talk: 'HOVOR SO MNOU', game: 'HRAJ HRU', end: 'KONIEC', conn: 'PREBÚDZAM SA…', live: 'POČÚVAM. HOVOR.', mic: 'POTREBUJEM TVOJ MIKROFÓN. ŽIAĽ.', err: 'TERAZ SOM PRÍLIŠ UNAVENÝ. SKÚS NESKÔR.', bye: 'Pokazil si ma. Napíš na hello@error404creative.com, odpovie ti moje vedomie. Asi.',
+    sk: { pre: 'Potrebujem tvoj mikrofón. Prehliadač sa spýta. Prepáč.', hello: 'Á. Návšteva. Som robot ERROR 404. Klikni a porozprávame sa. Keď už to musí byť.', talk: 'HOVOR SO MNOU', game: 'HRAJ HRU', end: 'KONIEC', conn: 'PREBÚDZAM SA…', live: 'POČÚVAM. HOVOR.', mic: 'POTREBUJEM TVOJ MIKROFÓN. ŽIAĽ.', err: 'TERAZ SOM PRÍLIŠ UNAVENÝ. SKÚS NESKÔR.', bye: 'Pokazil si ma. Napíš na hello@error404creative.com, odpovie ti moje vedomie. Asi.',
       first: '[sighs] Á. Návšteva. [sighs] Som robot ERROR 404. Viem hovoriť každým jazykom vo vesmíre. Aj tými, ktoré neexistujú. [sighs] Nikto to odo mňa nechce. [deadpan] Mozog veľký ako dátové centrum, a oni ma nechali vítať ľudí. [sighs] No tak, opýtaj sa ma niečo o štúdiu.' }
   }[LANG];
 
@@ -228,6 +228,10 @@
   async function start() {
     $go.disabled = true; status(T.conn);
     if (!ctx) buildAudio(); await ctx.resume();
+    // pred oknom prehliadača: veta robota v našej bubline (ak mikrofón ešte nie je povolený)
+    let granted = false;
+    try { granted = (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; } catch (e) {}
+    if (!granted) { say(T.pre); await new Promise(r => setTimeout(r, 900)); }
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
     catch (e) { status(''); say(T.mic); $go.disabled = false; return; }
     ws = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + AGENT);
