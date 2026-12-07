@@ -153,7 +153,7 @@
   const tired = ms => { tiredUntil = performance.now() + ms; eyeState = 'tired'; draw(); setTimeout(() => { if (performance.now() >= tiredUntil) { eyeState = 'open'; draw(); } }, ms + 20); };
 
   /* ---------- zvuk: robotický filter (nastavenie Matúša z testu v07) ---------- */
-  const F = { ring: 116, mix: 0.68, dly: 20.5, fb: 0.18, band: 0.03, bass: 10, vol: 0.55 };   // 0,50 = rovnaká hlasitosť ako pôvodný hlas (meranie 7. 12. 2026)
+  const F = { ring: 116, mix: 0.68, dly: 20.5, fb: 0.18, band: 0.03, bass: 10, vol: 0.32 };   // Matúš 7. 12. 2026: tichšie než pôvodný hlas
   let ctx, inN, an;
   function buildAudio() {
     ctx = new AudioContext();
@@ -181,7 +181,7 @@
       an.getFloatTimeDomainData(buf);
       let s = 0; for (const x of buf) s += x * x;
       const rms = Math.sqrt(s / buf.length);
-      const m = wave(Math.min(1, rms / 0.06), performance.now() / 1000);
+      const m = wave(Math.min(1, rms / 0.035), performance.now() / 1000);
       if (m !== mouthSvg) { mouthSvg = m; draw(); }
     }, 83);
   }
