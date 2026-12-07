@@ -106,6 +106,14 @@
     .map(q => document.querySelector(q)).filter(e => e && e.offsetParent !== null)
     .map(e => e.getBoundingClientRect()).filter(b => b.width && b.height);
   const hits = (r, list) => list.some(b => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top);
+  // šírka bubliny = riadok ▶ TALK TO ME ▶ PLAY GAME + okraje, nikdy širšia
+  const fitW = () => {
+    const row = bubble.querySelector('.rb-row'), cs = getComputedStyle(bubble);
+    const t = document.createElement('div'); t.className = 'rb-row'; t.style.cssText = 'position:absolute;visibility:hidden;flex-wrap:nowrap;width:max-content';
+    t.innerHTML = '<button type="button">' + bubble.querySelector('.rb-go').textContent + '</button><button type="button">' + bubble.querySelector('.rb-game').textContent + '</button>';
+    bubble.append(t); const w = Math.ceil(t.getBoundingClientRect().width); t.remove();
+    return w + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
+  };
   const place = () => {
     const m = main.getBoundingClientRect(), a = win.getBoundingClientRect();
     if (mobile()) {
@@ -113,8 +121,10 @@
       document.body.classList.add('rb-mobile');
       const nv = document.querySelector('header nav').getBoundingClientRect();
       const ceil = nv.bottom + 8, floor = a.top - 4 - 24;   // 24 = chvost
-      bubble.style.width = (innerWidth - 32) + 'px';
-      bubble.style.left = (16 - m.left) + 'px';
+      const bw = Math.min(innerWidth - 32, fitW());
+      const bl = Math.min(Math.max(16, a.left + a.width * 0.5 - bw / 2), innerWidth - 16 - bw);
+      bubble.style.width = bw + 'px';
+      bubble.style.left = (bl - m.left) + 'px';
       const p = bubble.querySelector('.rb-text');
       let lines = 4; const minL = p.querySelector('.rb-mail') ? 1 : 0;   // e-mail musí ostať vidieť aj na najmenšom displeji
       for (; lines >= minL; lines--) {
@@ -125,11 +135,11 @@
       const h = bubble.offsetHeight;
       bubble.style.top = (Math.max(ceil, floor - h) - m.top) + 'px';
       // chvost mieri na anténu robota
-      bubble.dataset.tail = Math.max(0, Math.min(innerWidth - 32 - 70, a.left + a.width * 0.5 - 16 - 33 - 56));
+      bubble.dataset.tail = Math.max(0, Math.min(bw - 70, a.left + a.width * 0.5 - bl - 33 - 56));
       shape();
       return;
     }
-    document.body.classList.remove('rb-mobile'); bubble.dataset.tail = 0; bubble.style.width = ''; bubble.querySelector('.rb-text').style.display = '';
+    document.body.classList.remove('rb-mobile'); bubble.dataset.tail = 0; bubble.style.width = fitW() + 'px'; bubble.querySelector('.rb-text').style.display = '';
     shape();
     const w = bubble.offsetWidth, h = bubble.offsetHeight;
     // ľavý dolný roh bubliny tesne vpravo nad hlavou (hlava končí na 78 % šírky výrezu, temeno na 29 % výšky)
