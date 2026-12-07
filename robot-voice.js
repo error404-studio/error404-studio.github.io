@@ -153,7 +153,7 @@
   const tired = ms => { tiredUntil = performance.now() + ms; eyeState = 'tired'; draw(); setTimeout(() => { if (performance.now() >= tiredUntil) { eyeState = 'open'; draw(); } }, ms + 20); };
 
   /* ---------- zvuk: robotický filter (nastavenie Matúša z testu v07) ---------- */
-  const F = { ring: 116, mix: 0.78, dly: 20.5, fb: 0.22, band: 0.03, bass: 10, vol: 1.30 };
+  const F = { ring: 116, mix: 0.68, dly: 20.5, fb: 0.18, band: 0.03, bass: 10, vol: 0.55 };   // 0,50 = rovnaká hlasitosť ako pôvodný hlas (meranie 7. 12. 2026)
   let ctx, inN, an;
   function buildAudio() {
     ctx = new AudioContext();
@@ -173,14 +173,15 @@
     const sum = ctx.createGain(); dry.connect(sum); wet.connect(sum);
     sum.connect(dlyN); dlyN.connect(fbG); fbG.connect(dlyN);
     const comb = ctx.createGain(); comb.gain.value = 0.6; dlyN.connect(comb);
-    sum.connect(out); comb.connect(out); out.connect(bs); bs.connect(an); an.connect(ctx.destination);
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.15;   // poistka proti prebíjaniu
+    sum.connect(out); comb.connect(out); out.connect(bs); bs.connect(lim); lim.connect(an); an.connect(ctx.destination);
     // ústa podľa hlasitosti, 12 krokov za sekundu (8-bit)
     const buf = new Float32Array(an.fftSize);
     setInterval(() => {
       an.getFloatTimeDomainData(buf);
       let s = 0; for (const x of buf) s += x * x;
       const rms = Math.sqrt(s / buf.length);
-      const m = wave(Math.min(1, rms / 0.15), performance.now() / 1000);
+      const m = wave(Math.min(1, rms / 0.06), performance.now() / 1000);
       if (m !== mouthSvg) { mouthSvg = m; draw(); }
     }, 83);
   }
