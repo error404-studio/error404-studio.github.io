@@ -37,7 +37,7 @@
   async function playFilm(film,media,poster,status){
     releasePlayer();status.hidden=true;
     const video=document.createElement('video');
-    video.controls=true;video.playsInline=false;video.preload='none';video.poster=film.poster;
+    video.controls=true;video.playsInline=false;video.removeAttribute('playsinline');video.removeAttribute('webkit-playsinline');video.preload='metadata';video.poster=film.poster;
     video.setAttribute('aria-label',film.title+' film');video.tabIndex=0;
     const state={video,poster,hls:null};current=state;
     poster.hidden=true;media.append(video);video.focus();
@@ -56,7 +56,13 @@
     };
     video.addEventListener('error',failed);
     if(kind(film)!=='hls'||video.canPlayType('application/vnd.apple.mpegurl')){
-      video.src=film.src;tryPlay(video);return;
+      video.src=film.src;tryPlay(video);
+      // iPhone: Safari na iPhone nepozná requestFullscreen; video sa zväčší cez webkitEnterFullscreen
+      const iosFull=()=>{try{if(video.webkitEnterFullscreen&&!video.webkitDisplayingFullscreen&&!document.fullscreenElement)video.webkitEnterFullscreen();}catch(e){}};
+      iosFull();
+      video.addEventListener('loadedmetadata',iosFull,{once:true});
+      video.addEventListener('playing',iosFull,{once:true});
+      return;
     }
     try{
       const Hls=await hlsLibrary();

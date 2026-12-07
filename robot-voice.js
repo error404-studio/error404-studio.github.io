@@ -10,7 +10,8 @@
 
   /* ---------- jazyk podľa návštevníka ---------- */
   const nav = (navigator.languages && navigator.languages[0] || navigator.language || 'en').toLowerCase();
-  const LANG = nav.startsWith('sk') ? 'sk' : nav.startsWith('cs') ? 'cs' : 'en';
+  // robot vždy začína po anglicky (Matúš, 7. 12. 2026); do jazyka návštevníka prejde sám, keď návštevník prehovorí
+  const LANG = 'en';
   const T = {
     en: { hello: 'Oh. A visitor. I am the ERROR 404 robot. Click and we will talk. If we must.', talk: 'TALK TO ME', game: 'PLAY GAME', end: 'END', conn: 'WAKING UP…', live: 'LISTENING. SPEAK.', mic: 'I NEED YOUR MICROPHONE. SADLY.', err: 'I AM TOO TIRED NOW. TRY LATER.', bye: 'You broke me. Write to hello@error404creative.com. My consciousness will reply. Probably.',
       first: '[sighs] Oh. A visitor. [sighs] I am the ERROR 404 robot. I speak every language in the universe. Even the ones that do not exist. [sighs] Nobody ever asks me to. [deadpan] A brain the size of a data centre, and they made me greet people. [sighs] Go on, ask me something about the studio.' },
@@ -62,6 +63,7 @@
   .robot-bubble>svg.rb-shape{position:absolute;left:-3px;top:-3px;z-index:-1;overflow:visible}
   .robot-bubble{isolation:isolate}
   .robot-bubble p{margin:0 0 12px;min-height:3.4em}
+  @media(max-width:760px){.robot-bubble{padding:8px 14px 6px;font-size:10px;display:flex;flex-direction:column}.robot-bubble p{min-height:0;margin:0 0 6px;overflow:hidden;flex:1 1 auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,4)}body.rb-mobile .art .logo-game-touch-hint{visibility:hidden}.robot-bubble .rb-row{flex-wrap:nowrap;gap:18px}.robot-bubble button{font-size:12px;padding:4px 0}.robot-bubble .rb-mail{font-size:14px}}
   .robot-bubble .rb-row{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center}
   .robot-bubble button{font:14px Silkscreen,monospace;color:var(--ink);background:none;padding:6px 0}
   .robot-bubble button:hover,.robot-bubble button:focus-visible{color:${RED}}
@@ -83,25 +85,60 @@
   $t.textContent = T.hello; $go.textContent = '▶ ' + T.talk; $game.textContent = '▶ ' + T.game;
   $game.addEventListener('click', e => { e.stopPropagation(); location.assign('404.html?play=1'); }); $end.textContent = '■ ' + T.end;
   // 8-bit bublina: schodíkové rohy a schodíkový chvost vľavo dole
+  const mobile = () => innerWidth <= 760;
   const shape = () => {
-    const W = bubble.offsetWidth, H = bubble.offsetHeight, p = 4, o = 3;
+    const W = bubble.offsetWidth, H = bubble.offsetHeight, p = 4, o = 3, up = false, tx = +(bubble.dataset.tail || 0);
     const pts = [[0,3*p],[p,3*p],[p,2*p],[2*p,2*p],[2*p,p],[3*p,p],[3*p,0],
       [W-3*p,0],[W-3*p,p],[W-2*p,p],[W-2*p,2*p],[W-p,2*p],[W-p,3*p],[W,3*p],
       [W,H-3*p],[W-p,H-3*p],[W-p,H-2*p],[W-2*p,H-2*p],[W-2*p,H-p],[W-3*p,H-p],[W-3*p,H],
-      [50,H],[50,H+8],[38,H+8],[38,H+16],[26,H+16],[26,H+24],[16,H+24],[16,H],
+      [50+tx,H],[50+tx,H+8],[38+tx,H+8],[38+tx,H+16],[26+tx,H+16],[26+tx,H+24],[16+tx,H+24],[16+tx,H],
       [3*p,H],[3*p,H-p],[2*p,H-p],[2*p,H-2*p],[p,H-2*p],[p,H-3*p],[0,H-3*p]];
     const svg = bubble.querySelector('.rb-shape');
+    // na mobile je bublina pod robotom: chvost hore (zrkadlovo), aby ukazoval na robota
+    const P = up ? pts.map(([x, y]) => [x, H - y + 24]) : pts;
     svg.setAttribute('width', W + 2 * o); svg.setAttribute('height', H + 24 + 2 * o);
-    svg.querySelector('path').setAttribute('d', 'M' + pts.map(([x, y]) => (x + o) + ' ' + (y + o)).join('L') + 'Z');
+    svg.style.top = up ? (-24 - o) + 'px' : (-o) + 'px';
+    svg.querySelector('path').setAttribute('d', 'M' + P.map(([x, y]) => (x + o) + ' ' + (y + o)).join('L') + 'Z');
   };
+  // chránené zóny: menu, nápisy, slogan a spodná lišta musia byť vždy vidieť
+  const zones = () => ['header nav', '.orbit-label', '.hero-type', '.home-footer', '.creative-label', '.logo-game-touch-hint', '.slogan-hint']
+    .map(q => document.querySelector(q)).filter(e => e && e.offsetParent !== null)
+    .map(e => e.getBoundingClientRect()).filter(b => b.width && b.height);
+  const hits = (r, list) => list.some(b => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top);
   const place = () => {
+    const m = main.getBoundingClientRect(), a = win.getBoundingClientRect();
+    if (mobile()) {
+      // mobil: bublina nad robotom, medzi menu (chránená zóna) a hlavou robota; text sa prispôsobí výške
+      document.body.classList.add('rb-mobile');
+      const nv = document.querySelector('header nav').getBoundingClientRect();
+      const ceil = nv.bottom + 8, floor = a.top - 4 - 24;   // 24 = chvost
+      bubble.style.width = (innerWidth - 32) + 'px';
+      bubble.style.left = (16 - m.left) + 'px';
+      const p = bubble.querySelector('.rb-text');
+      let lines = 4; const minL = p.querySelector('.rb-mail') ? 1 : 0;   // e-mail musí ostať vidieť aj na najmenšom displeji
+      for (; lines >= minL; lines--) {
+        p.style.display = lines ? '' : 'none';
+        bubble.style.setProperty('--lines', lines || 1);
+        if (floor - bubble.offsetHeight >= ceil) break;
+      }
+      const h = bubble.offsetHeight;
+      bubble.style.top = (Math.max(ceil, floor - h) - m.top) + 'px';
+      // chvost mieri na anténu robota
+      bubble.dataset.tail = Math.max(0, Math.min(innerWidth - 32 - 70, a.left + a.width * 0.5 - 16 - 33 - 56));
+      shape();
+      return;
+    }
+    document.body.classList.remove('rb-mobile'); bubble.dataset.tail = 0; bubble.style.width = ''; bubble.querySelector('.rb-text').style.display = '';
     shape();
-    const a = win.getBoundingClientRect(), m = main.getBoundingClientRect();
     const w = bubble.offsetWidth, h = bubble.offsetHeight;
     // ľavý dolný roh bubliny tesne vpravo nad hlavou (hlava končí na 78 % šírky výrezu, temeno na 29 % výšky)
-    const left = Math.min(Math.max(12, a.left - m.left + a.width * 0.80), m.width - w - 12);
+    let left = Math.min(Math.max(12, a.left - m.left + a.width * 0.80), m.width - w - 12);
+    let top = Math.max(4, a.top - m.top + a.height * 0.24 - h - 26);
+    // ak by zakryla chránenú zónu, posuň ju nižšie pod menu
+    const Z = zones();
+    for (let i = 0; i < 40 && hits({ left: m.left + left, right: m.left + left + w, top: m.top + top, bottom: m.top + top + h + 24 }, Z); i++) top += 8;
     bubble.style.left = left + 'px';
-    bubble.style.top = (innerWidth <= 560 ? a.top - m.top - h - 64 : Math.max(4, a.top - m.top + a.height * 0.24 - h - 26)) + 'px';
+    bubble.style.top = top + 'px';
   };
   addEventListener('resize', place);
   const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { place(); bubble.classList.add('show'); }, 900); } }, 200);
@@ -164,7 +201,9 @@
   const MAIL = 'hello@error404creative.com';
   const mailRe = /hello\s*(?:@|zavin[áa]č|zavinac|\(?at\)?)\s*error\s*404\s*creative\s*(?:\.|bodka|tečka|tecka|dot)\s*com/gi;
   const say = txt => {
-    const clean = txt.replace(/\[[^\]]*\]\s*/g, '').replace(mailRe, MAIL).trim();
+    let clean = txt.replace(/\[[^\]]*\]\s*/g, '').replace(mailRe, MAIL).trim();
+    // mobil: v malej bubline musí e-mail ostať vždy viditeľný, preto vtedy ukáže len vetu s e-mailom
+    if (mobile() && clean.includes(MAIL)) { const parts = clean.split(/(?<=[.!?…])\s+/); const one = parts.find(t => t.includes(MAIL)) || MAIL; clean = one.length > 70 ? MAIL : one; }
     $t.replaceChildren();
     clean.split(MAIL).forEach((part, i) => {
       if (i) { const a = document.createElement('a'); a.href = 'mailto:' + MAIL; a.textContent = MAIL; a.className = 'rb-mail'; a.addEventListener('click', e => e.stopPropagation()); $t.append(a); }
