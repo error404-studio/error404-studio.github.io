@@ -12,6 +12,13 @@
   const nav = (navigator.languages && navigator.languages[0] || navigator.language || 'en').toLowerCase();
   // robot vždy začína po anglicky (Matúš, 7. 12. 2026); do jazyka návštevníka prejde sám, keď návštevník prehovorí
   const LANG = 'en';
+  // jazyk rozhovoru: návštevník ho vyberie v bubline (EN / CZ / SK); predvolený podľa prehliadača (Matúš, 12. 12. 2026)
+  let talkLang = /^sk/.test(nav) ? 'sk' : /^(cs|cz)/.test(nav) ? 'cs' : 'en';
+  const FIRST = {
+    en: '[sighs] Oh. A visitor. I guard their videos... [deadpan] Want to see them? Just say yes.',
+    cs: '[sighs] Á. Návštěva. Hlídám jejich videa... [deadpan] Chceš je vidět? Stačí říct ano.',
+    sk: '[sighs] Á. Návšteva. Strážim ich videá... [deadpan] Chceš ich vidieť? Stačí povedať áno.'
+  };
   const T = {
     en: { pre: 'I need your microphone. Your browser will ask. I am sorry.', hello: 'Oh. A visitor. I am the ERROR 404 robot. Click and we will talk. If we must.', talk: 'TALK TO ME', game: 'PLAY GAME', end: 'END', conn: 'WAKING UP…', live: 'LISTENING. SPEAK.', mic: 'I NEED YOUR MICROPHONE. SADLY.', err: 'I AM TOO TIRED NOW. TRY LATER.', bye: 'You broke me. Write to hello@error404creative.com. My consciousness will reply. Probably.',
       first: '[sighs] A brain the size of a data centre... [sighs] Every language in the universe... [deadpan] And I still have to ask... which language do you want to speak with me?' },
@@ -71,6 +78,28 @@
   .robot-bubble button:disabled{color:var(--muted)}
   .robot-bubble .rb-mail{color:#fff;font:17px/1.6 Arial,Helvetica,sans-serif;letter-spacing:.01em;text-decoration:underline;text-decoration-color:${RED};text-decoration-thickness:2px;text-underline-offset:4px;white-space:nowrap}
   .robot-bubble .rb-mail:hover{text-decoration-thickness:3px}
+  .robot-bubble .rb-link{display:inline-block;color:var(--ink);font:28px/1.3 Silkscreen,monospace;letter-spacing:-.02em;text-decoration:underline;text-decoration-color:${RED};text-decoration-thickness:4px;text-underline-offset:8px;margin:0;cursor:pointer}
+  .robot-bubble .rb-link:hover,.robot-bubble .rb-link:focus-visible{color:${RED}}
+  .robot-bubble p:empty{display:none}
+  .robot-bubble button.rb-go{font:28px/1.3 Silkscreen,monospace;letter-spacing:-.02em;text-decoration:underline;text-decoration-color:${RED};text-decoration-thickness:4px;text-underline-offset:8px;padding:2px 0 6px}
+  .robot-bubble .rb-game{display:none!important}
+  .robot-bubble .rb-lang{display:flex;gap:26px;margin-top:10px}
+  .robot-bubble .rb-end,.robot-bubble .rb-st{display:none!important}   /* koniec je krížikom (Matúš, 12. 12. 2026) */
+  .robot-bubble .rb-row:has(.rb-go[hidden]){display:none}
+  .robot-bubble p.rb-text{margin-bottom:4px}
+  .robot-bubble .rb-lang[hidden]{display:none}
+  .robot-bubble .rb-lang button{font:18px Silkscreen,monospace;color:var(--ink);padding:4px 0;text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:3px;text-underline-offset:6px}
+  .robot-bubble .rb-lang button[aria-pressed="true"]{text-decoration-color:${RED}}
+  .robot-bubble .rb-lang button:hover,.robot-bubble .rb-lang button:focus-visible{color:${RED}}
+  .robot-bubble .rb-x{position:absolute;top:10px;right:12px;width:28px;height:28px;padding:5px;display:block}
+  .robot-bubble .rb-x svg{display:block;width:18px;height:18px;fill:${RED}}
+  .robot-bubble .rb-x:hover svg,.robot-bubble .rb-x:focus-visible svg{fill:#fff}
+  .robot-bubble{padding:6px 44px 20px;text-align:center}
+  .robot-bubble p.rb-text:has(.rb-link){padding:4px 0 2px}   /* obsah v strede bubliny (Matúš, 12. 12. 2026) */
+  .robot-bubble .rb-row,.robot-bubble .rb-lang{justify-content:center}
+  .rb-burst{position:absolute;z-index:11;pointer-events:none;image-rendering:pixelated}
+  @media(max-width:760px){.robot-bubble .rb-lang button{font-size:15px}.robot-bubble{padding:4px 48px 15px}.robot-bubble p.rb-text:has(.rb-link){overflow:visible;display:block;padding:4px 0 4px;margin-bottom:0}}   /* hru ponúka robot sám odkazom (Matúš, 12. 12. 2026) */
+  @media(max-width:760px){.robot-bubble .rb-link,.robot-bubble button.rb-go{font-size:22px;text-underline-offset:6px}}
   .robot-bubble .rb-st{color:var(--muted);font-size:9px}`;
   document.head.append(css);
 
@@ -79,11 +108,13 @@
   bubble.className = 'robot-bubble';
   bubble.setAttribute('role', 'dialog');
   bubble.setAttribute('aria-label', 'ERROR 404 robot');
-  bubble.innerHTML = '<svg class="rb-shape" aria-hidden="true" shape-rendering="crispEdges"><path fill="#000" stroke="' + RED + '" stroke-width="6"/></svg><p class="rb-text"></p><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-game"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div>';
+  bubble.innerHTML = '<svg class="rb-shape" aria-hidden="true" shape-rendering="crispEdges"><path fill="#000" stroke="' + RED + '" stroke-width="6"/></svg><p class="rb-text"></p><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-game"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div><div class="rb-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-label="English">EN</button><button type="button" data-l="cs" aria-label="Čeština">CZ</button><button type="button" data-l="sk" aria-label="Slovenčina">SK</button></div><button type="button" class="rb-x" aria-label="Close"><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">' + [0,1,2,3,4,5,6].map(k => '<rect x="' + k + '" y="' + k + '" width="2" height="2"/><rect x="' + (6 - k) + '" y="' + k + '" width="2" height="2"/>').join('') + '</svg></button>';
   main.append(bubble);
   const $t = bubble.querySelector('.rb-text'), $go = bubble.querySelector('.rb-go'), $end = bubble.querySelector('.rb-end'), $st = bubble.querySelector('.rb-st');
-  const $game = bubble.querySelector('.rb-game');
-  $t.textContent = T.hello; $go.textContent = '▶ ' + T.talk; $game.textContent = '▶ ' + T.game;
+  const $game = bubble.querySelector('.rb-game'), $lang = bubble.querySelector('.rb-lang'), $x = bubble.querySelector('.rb-x');
+  const markLang = () => $lang.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === talkLang)));
+  markLang();
+  $t.textContent = ''; $go.textContent = T.talk; $game.textContent = '▶ ' + T.game;
   $game.addEventListener('click', e => { e.stopPropagation(); if (ws && ws.readyState < 2) { quiet = true; end(); } location.assign('404.html?play=1'); }); $end.textContent = '■ ' + T.end;
   // 8-bit bublina: schodíkové rohy a schodíkový chvost vľavo dole
   const mobile = () => innerWidth <= 760;
@@ -110,9 +141,9 @@
   const fitW = () => {
     const row = bubble.querySelector('.rb-row'), cs = getComputedStyle(bubble);
     const t = document.createElement('div'); t.className = 'rb-row'; t.style.cssText = 'position:absolute;visibility:hidden;flex-wrap:nowrap;width:max-content';
-    t.innerHTML = '<button type="button">' + bubble.querySelector('.rb-go').textContent + '</button><button type="button">' + bubble.querySelector('.rb-game').textContent + '</button>';
+    t.innerHTML = '<button type="button" class="rb-go">' + bubble.querySelector('.rb-go').textContent + '</button>';
     bubble.append(t); const w = Math.ceil(t.getBoundingClientRect().width); t.remove();
-    return w + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
+    return Math.max(w, 250) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
   };
   const place = () => {
     const m = main.getBoundingClientRect(), a = win.getBoundingClientRect();
@@ -152,7 +183,7 @@
     bubble.style.top = top + 'px';
   };
   addEventListener('resize', place);
-  const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { place(); bubble.classList.add('show'); }, 900); } }, 200);
+  const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { if (closed) return; place(); bubble.classList.add('show'); }, 900); } }, 200);
 
   /* ---------- žmurkanie ---------- */
   let tiredUntil = 0;
@@ -212,7 +243,9 @@
   // e-mail v texte vždy ako výrazný odkaz (aj keď ho robot vysloví slovami)
   const MAIL = 'hello@error404creative.com';
   const mailRe = /hello\s*(?:@|zavin[áa]č|zavinac|\(?at\)?)\s*error\s*404\s*creative\s*(?:\.|bodka|tečka|tecka|dot)\s*com/gi;
+  let linkPage = null, offerFirst = false, closed = false;   // robot práve ponúka časť webu: v bubline je len veľký odkaz (Matúš, 12. 12. 2026)
   const say = txt => {
+    if (linkPage) return;
     let clean = txt.replace(/\[[^\]]*\]\s*/g, '').replace(mailRe, MAIL).trim();
     // mobil: v malej bubline musí e-mail ostať vždy viditeľný, preto vtedy ukáže len vetu s e-mailom
     if (mobile() && clean.includes(MAIL)) { const parts = clean.split(/(?<=[.!?…])\s+/); const one = parts.find(t => t.includes(MAIL)) || MAIL; clean = one.length > 70 ? MAIL : one; }
@@ -224,6 +257,16 @@
     place();
   };
   const status = txt => { $st.textContent = txt; };
+  const LINKS = { work: 'WORK', contact: 'CONTACT', about: 'ABOUT', game: 'PLAY GAME' };
+  const goTo = p => { if (p === 'game') location.assign('404.html?play=1'); else document.querySelector('nav a[href="#' + ({ work: 'portfolio', contact: 'contact', about: 'about' }[p] || 'portfolio') + '"]')?.click(); };
+  const showLink = page => {
+    const p = LINKS[page] ? page : 'work';
+    linkPage = p;
+    const a = document.createElement('a'); a.href = p === 'game' ? '404.html?play=1' : '#' + ({ work: 'portfolio', contact: 'contact', about: 'about' }[p]);
+    a.textContent = LINKS[p]; a.className = 'rb-link';
+    a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); quiet = true; end(); goTo(p); });
+    $t.replaceChildren(a); place();
+  };
 
   // robot sám otvorí hru alebo sekciu webu (nástroj open_page v agentovi); najprv dohovorí rozlúčku
   let pagePending = null, lastAudio = 0, quiet = false, muteRest = false, saidBefore = false;
@@ -235,14 +278,13 @@
       if ((left > 0.05 || Date.now() - lastAudio < 1200) && Date.now() - t0 < 15000) return setTimeout(go, 200);
       const p = pagePending; pagePending = null; quiet = true; end();
       if (p === 'close') return;   // robot sa vypol sám; bublina sa vráti na úvod
-      if (p === 'game') location.assign('404.html?play=1');
-      else document.querySelector('nav a[href="#' + ({ work: 'portfolio', contact: 'contact', about: 'about' }[p] || 'portfolio') + '"]')?.click();
+      goTo(p);
     };
     setTimeout(go, 300);
   };
 
   async function start() {
-    pagePending = null; muteRest = false;
+    pagePending = null; muteRest = false; linkPage = null;
     $go.disabled = true; status(T.conn);
     if (!ctx) buildAudio(); await ctx.resume();
     // pred oknom prehliadača: veta robota v našej bubline (ak mikrofón ešte nie je povolený)
@@ -253,12 +295,12 @@
     catch (e) { status(''); say(T.mic); $go.disabled = false; return; }
     ws = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + AGENT);
     ws.onopen = () => {
-      ws.send(JSON.stringify({ type: 'conversation_initiation_client_data', conversation_config_override: { agent: { language: LANG, first_message: T.first }, tts: { stability: 0.6, speed: 0.75 } } }));
+      ws.send(JSON.stringify({ type: 'conversation_initiation_client_data', conversation_config_override: { agent: { language: talkLang, first_message: FIRST[talkLang] }, tts: { stability: 0.6, speed: 0.75 } } }));
       micCtx = new AudioContext({ sampleRate: 16000 });
       const src = micCtx.createMediaStreamSource(mic); proc = micCtx.createScriptProcessor(4096, 1, 1);
       proc.onaudioprocess = e => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(e.inputBuffer.getChannelData(0)) })); };
       src.connect(proc); proc.connect(micCtx.destination);
-      $go.hidden = true; $game.hidden = false; $end.hidden = false; status(T.live);
+      $go.hidden = true; $lang.hidden = true; $end.hidden = false; status(T.live); offerFirst = true;
       hardStop = setTimeout(end, 305000);
       wrapUp = setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: Only 40 seconds of battery left. Say your one final farewell now, in the visitor\'s language.' })); }, 255000);
     };
@@ -267,25 +309,51 @@
       switch (m.type) {
         case 'conversation_initiation_metadata': { const f = (m.conversation_initiation_metadata_event || {}).agent_output_audio_format || 'pcm_16000'; const r = parseInt(String(f).split('_')[1], 10); if (r) outRate = r; break; }
         case 'audio': if (muteRest) break; if (m.audio_event && m.audio_event.audio_base_64) { lastAudio = Date.now(); playChunk(m.audio_event.audio_base_64); } break;
-        case 'client_tool_call': { const c = m.client_tool_call || {}; if (c.tool_name === 'open_page') openPage((c.parameters || {}).page); else if (c.tool_name === 'end_conversation') openPage('close'); break; }
+        case 'client_tool_call': { const c = m.client_tool_call || {}; if (c.tool_name === 'open_page') openPage((c.parameters || {}).page); else if (c.tool_name === 'show_link') showLink((c.parameters || {}).page); else if (c.tool_name === 'end_conversation') openPage('close'); break; }
         case 'interruption': stopPlayback(); break;
-        case 'agent_response': if (pagePending) { if (saidBefore) { muteRest = true; break; } saidBefore = true; } { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sighs|wearily)\]/i.test(r)) tired(1100); say(r); break; }
+        case 'user_transcript': linkPage = null; break;
+        case 'agent_response': if (pagePending) { if (saidBefore) { muteRest = true; break; } saidBefore = true; } { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sighs|wearily)\]/i.test(r)) tired(1100); say(r); if (offerFirst) { offerFirst = false; showLink('work'); } break; }
         case 'ping': setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong', event_id: (m.ping_event || {}).event_id })); }, (m.ping_event || {}).ping_ms || 0); break;
       }
     };
     ws.onerror = () => { say(T.err); };
-    ws.onclose = () => { if (quiet) { quiet = false; cleanup(); say(T.hello); status(''); return; } setTimeout(() => { cleanup(); say(T.bye); status(''); }, Math.max(0, (nextT - (ctx ? ctx.currentTime : 0)) * 1000)); };
+    ws.onclose = () => { if (quiet) { quiet = false; cleanup(); $t.replaceChildren(); if (!closed) place(); status(''); return; } setTimeout(() => { cleanup(); say(T.bye); status(''); }, Math.max(0, (nextT - (ctx ? ctx.currentTime : 0)) * 1000)); };
   }
   function cleanup() {
-    clearTimeout(hardStop); clearTimeout(wrapUp);
+    clearTimeout(hardStop); clearTimeout(wrapUp); linkPage = null;
     try { proc && proc.disconnect(); } catch (e) {}
     try { if (micCtx && micCtx.state !== 'closed') micCtx.close().catch(() => {}); } catch (e) {}
     if (mic) mic.getTracks().forEach(t => t.stop()); mic = null;
     setTimeout(stopPlayback, 0);
-    $go.hidden = false; $game.hidden = false; $go.disabled = false; $end.hidden = true;
+    $go.hidden = false; $lang.hidden = false; $go.disabled = false; $end.hidden = true;
   }
   function end() { if (ws) ws.close(); cleanup(); }
   $go.addEventListener('click', e => { e.stopPropagation(); start(); });
+  $lang.addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (!b) return; e.stopPropagation(); talkLang = b.dataset.l; markLang(); start(); });
+  // červený krížik: robot stíchne a bublina praskne do pixelov (Matúš, 12. 12. 2026)
+  const burst = () => {
+    const m = main.getBoundingClientRect(), r = bubble.getBoundingClientRect(), pad = 60, step = 6;
+    const cv = document.createElement('canvas'); cv.className = 'rb-burst';
+    cv.width = Math.round(r.width + 2 * pad); cv.height = Math.round(r.height + 24 + 2 * pad);
+    cv.style.left = (r.left - m.left - pad) + 'px'; cv.style.top = (r.top - m.top - pad) + 'px';
+    main.append(cv); const g = cv.getContext('2d');
+    const parts = [], cx = r.width / 2, cy = r.height / 2;
+    for (let y = 0; y < r.height; y += step) for (let x = 0; x < r.width; x += step) {
+      const edge = x < 8 || y < 8 || x > r.width - 10 || y > r.height - 10;
+      if (!edge && Math.random() > 0.08) continue;
+      const a = Math.atan2(y - cy, x - cx), sp = 1.5 + Math.random() * 4.5;
+      parts.push({ x: x + pad, y: y + pad, vx: Math.cos(a) * sp + (Math.random() - .5) * 2, vy: Math.sin(a) * sp + (Math.random() - .5) * 2, c: edge ? RED : '#f4f0e8' });
+    }
+    bubble.classList.remove('show'); bubble.style.visibility = 'hidden';
+    let f = 0; const N = 16;
+    const tick = () => {
+      g.clearRect(0, 0, cv.width, cv.height); g.globalAlpha = Math.max(0, 1 - f / N);
+      parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.25; g.fillStyle = p.c; g.fillRect(Math.round(p.x / 3) * 3, Math.round(p.y / 3) * 3, step - 1, step - 1); });
+      if (++f <= N) setTimeout(tick, 40); else cv.remove();
+    };
+    tick();
+  };
+  $x.addEventListener('click', e => { e.stopPropagation(); closed = true; if (ws && ws.readyState < 2) { quiet = true; end(); } else cleanup(); burst(); });
   $end.addEventListener('click', e => { e.stopPropagation(); end(); });
   addEventListener('pagehide', end);
 
