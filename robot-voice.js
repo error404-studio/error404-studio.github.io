@@ -92,6 +92,7 @@
   .robot-bubble .rb-lang button[aria-pressed="true"]{text-decoration-color:${RED}}
   .robot-bubble .rb-lang button:hover,.robot-bubble .rb-lang button:focus-visible{color:${RED}}
   .robot-bubble .rb-x{position:absolute;top:10px;right:12px;width:28px;height:28px;padding:5px;display:block}
+  .robot-bubble .rb-x[hidden]{display:none}
   .robot-bubble .rb-x svg{display:block;width:18px;height:18px;fill:${RED}}
   .robot-bubble .rb-x:hover svg,.robot-bubble .rb-x:focus-visible svg{fill:#fff}
   .robot-bubble{padding:6px 44px 20px;text-align:center}
@@ -108,7 +109,7 @@
   bubble.className = 'robot-bubble';
   bubble.setAttribute('role', 'dialog');
   bubble.setAttribute('aria-label', 'ERROR 404 robot');
-  bubble.innerHTML = '<svg class="rb-shape" aria-hidden="true" shape-rendering="crispEdges"><path fill="#000" stroke="' + RED + '" stroke-width="6"/></svg><p class="rb-text"></p><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-game"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div><div class="rb-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-label="English">EN</button><button type="button" data-l="cs" aria-label="Čeština">CZ</button><button type="button" data-l="sk" aria-label="Slovenčina">SK</button></div><button type="button" class="rb-x" aria-label="Close"><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">' + [0,1,2,3,4,5,6].map(k => '<rect x="' + k + '" y="' + k + '" width="2" height="2"/><rect x="' + (6 - k) + '" y="' + k + '" width="2" height="2"/>').join('') + '</svg></button>';
+  bubble.innerHTML = '<svg class="rb-shape" aria-hidden="true" shape-rendering="crispEdges"><path fill="#000" stroke="' + RED + '" stroke-width="6"/></svg><p class="rb-text"></p><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-game"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div><div class="rb-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-label="English">EN</button><button type="button" data-l="cs" aria-label="Čeština">CZ</button><button type="button" data-l="sk" aria-label="Slovenčina">SK</button></div><button type="button" class="rb-x" aria-label="Close" hidden><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">' + [0,1,2,3,4,5,6].map(k => '<rect x="' + k + '" y="' + k + '" width="2" height="2"/><rect x="' + (6 - k) + '" y="' + k + '" width="2" height="2"/>').join('') + '</svg></button>';
   main.append(bubble);
   const $t = bubble.querySelector('.rb-text'), $go = bubble.querySelector('.rb-go'), $end = bubble.querySelector('.rb-end'), $st = bubble.querySelector('.rb-st');
   const $game = bubble.querySelector('.rb-game'), $lang = bubble.querySelector('.rb-lang'), $x = bubble.querySelector('.rb-x');
@@ -312,7 +313,7 @@
         case 'client_tool_call': { const c = m.client_tool_call || {}; if (c.tool_name === 'open_page') openPage((c.parameters || {}).page); else if (c.tool_name === 'show_link') showLink((c.parameters || {}).page); else if (c.tool_name === 'end_conversation') openPage('close'); break; }
         case 'interruption': stopPlayback(); break;
         case 'user_transcript': linkPage = null; break;
-        case 'agent_response': if (pagePending) { if (saidBefore) { muteRest = true; break; } saidBefore = true; } { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sighs|wearily)\]/i.test(r)) tired(1100); say(r); if (offerFirst) { offerFirst = false; showLink('work'); } break; }
+        case 'agent_response': if (pagePending) { if (saidBefore) { muteRest = true; break; } saidBefore = true; } { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sighs|wearily)\]/i.test(r)) tired(1100); say(r); $x.hidden = false; if (offerFirst) { offerFirst = false; showLink('work'); } break; }
         case 'ping': setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong', event_id: (m.ping_event || {}).event_id })); }, (m.ping_event || {}).ping_ms || 0); break;
       }
     };
@@ -325,7 +326,7 @@
     try { if (micCtx && micCtx.state !== 'closed') micCtx.close().catch(() => {}); } catch (e) {}
     if (mic) mic.getTracks().forEach(t => t.stop()); mic = null;
     setTimeout(stopPlayback, 0);
-    $go.hidden = false; $lang.hidden = false; $go.disabled = false; $end.hidden = true;
+    $go.hidden = false; $lang.hidden = false; $go.disabled = false; $end.hidden = true; if (!closed) $x.hidden = true;
   }
   function end() { if (ws) ws.close(); cleanup(); }
   $go.addEventListener('click', e => { e.stopPropagation(); start(); });
