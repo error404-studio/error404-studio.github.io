@@ -105,6 +105,16 @@
   .robot-bubble p.rb-text:has(.rb-link){padding:4px 0 2px}   /* obsah v strede bubliny (Matúš, 12. 12. 2026) */
   .robot-bubble .rb-row,.robot-bubble .rb-lang{justify-content:center}
   .rb-burst{position:absolute;z-index:11;pointer-events:none;image-rendering:pixelated}
+  .rb-fx{position:absolute;left:0;top:0;z-index:11;pointer-events:none}
+  .robot-bubble.rb-gone{visibility:hidden!important;transition:none!important}
+  .rb-z{position:absolute;z-index:9;font-family:Silkscreen,monospace;color:${RED};line-height:1;visibility:hidden;pointer-events:none}
+  .rb-z.on{visibility:visible}
+  .robot-bubble .rb-eq{display:flex;gap:5px;justify-content:center;align-items:flex-end;height:40px;margin:4px 0 6px}
+  .robot-bubble .rb-eq[hidden]{display:none}
+  .robot-bubble .rb-eq i{display:block;width:10px;height:5px;background:var(--ink)}
+  .robot-bubble .rb-eq i:nth-child(3n){background:${RED}}
+  .robot-bubble:has(.rb-mic:not([hidden])) .rb-eq{margin-bottom:24px}
+  @media(max-width:760px){.robot-bubble .rb-eq{height:30px;gap:4px;margin:2px 0 4px}.robot-bubble .rb-eq i{width:7px}}   /* pixelová vlna, keď hovorí návštevník (Matúš, 13. 12. 2026) */
   @media(max-width:760px){.robot-bubble .rb-lang button{font-size:15px}.robot-bubble{padding:4px 48px 15px}.robot-bubble p.rb-text:has(.rb-link){overflow:visible;display:block;padding:4px 0 4px;margin-bottom:0}}   /* hru ponúka robot sám odkazom (Matúš, 12. 12. 2026) */
   @media(max-width:760px){.robot-bubble .rb-link,.robot-bubble button.rb-go{font-size:22px;text-underline-offset:6px}}
   .robot-bubble p.rb-text.rb-zzz{font:28px/1.3 Silkscreen,monospace;letter-spacing:-.02em;text-align:center;padding:0;-webkit-line-clamp:unset}
@@ -119,10 +129,10 @@
   bubble.className = 'robot-bubble';
   bubble.setAttribute('role', 'dialog');
   bubble.setAttribute('aria-label', 'ERROR 404 robot');
-  bubble.innerHTML = '<svg class="rb-shape" aria-hidden="true" shape-rendering="crispEdges"><path fill="#000" stroke="' + RED + '" stroke-width="6"/></svg><p class="rb-text"></p><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-game"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div><div class="rb-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-label="English">EN</button><button type="button" data-l="cs" aria-label="Čeština">CZ</button><button type="button" data-l="sk" aria-label="Slovenčina">SK</button></div><div class="rb-mic" hidden><span class="rb-ml"></span></div><button type="button" class="rb-x" aria-label="Close" hidden><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">' + [0,1,2,3,4,5,6].map(k => '<rect x="' + k + '" y="' + k + '" width="2" height="2"/><rect x="' + (6 - k) + '" y="' + k + '" width="2" height="2"/>').join('') + '</svg></button>';
+  bubble.innerHTML = '<svg class="rb-shape" aria-hidden="true" shape-rendering="crispEdges"><path fill="#000" stroke="' + RED + '" stroke-width="6"/></svg><p class="rb-text"></p><div class="rb-eq" hidden>' + '<i></i>'.repeat(9) + '</div><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-game"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div><div class="rb-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-label="English">EN</button><button type="button" data-l="cs" aria-label="Čeština">CZ</button><button type="button" data-l="sk" aria-label="Slovenčina">SK</button></div><div class="rb-mic" hidden><span class="rb-ml"></span></div><button type="button" class="rb-x" aria-label="Pause" hidden><svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="3" height="10"/><rect x="7" y="1" width="3" height="10"/></svg></button>';   /* pauza namiesto krížika (Matúš, 13. 12. 2026) */
   main.append(bubble);
   const $t = bubble.querySelector('.rb-text'), $go = bubble.querySelector('.rb-go'), $end = bubble.querySelector('.rb-end'), $st = bubble.querySelector('.rb-st');
-  const $game = bubble.querySelector('.rb-game'), $lang = bubble.querySelector('.rb-lang'), $x = bubble.querySelector('.rb-x'), $mic = bubble.querySelector('.rb-mic');
+  const $game = bubble.querySelector('.rb-game'), $lang = bubble.querySelector('.rb-lang'), $x = bubble.querySelector('.rb-x'), $mic = bubble.querySelector('.rb-mic'), $eq = bubble.querySelector('.rb-eq');
   const markLang = () => $lang.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === talkLang)));
   markLang();
   $t.textContent = ''; $go.textContent = T.talk; $game.textContent = '▶ ' + T.game;
@@ -194,7 +204,7 @@
     bubble.style.top = top + 'px';
   };
   addEventListener('resize', place);
-  const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { if (closed) return; place(); bubble.classList.add('show'); }, 900); } }, 200);
+  const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { if (closed) return; assembleBub(); }, 900); } }, 200);
 
   /* ---------- žmurkanie ---------- */
   let tiredUntil = 0;
@@ -240,7 +250,7 @@
   }
 
   /* ---------- rozhovor ---------- */
-  let ws, mic, micCtx, proc, outRate = 44100, nextT = 0, playing = [], hardStop = 0, wrapUp = 0;
+  let micLvl = 0, ws, mic, micCtx, proc, outRate = 44100, nextT = 0, playing = [], hardStop = 0, wrapUp = 0;
   const b64ToF32 = b64 => { const bin = atob(b64), n = bin.length >> 1, o = new Float32Array(n); for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; o[i] = v / 32768; } return o; };
   const f32ToB64 = f => { const b = new Uint8Array(f.length * 2); for (let i = 0; i < f.length; i++) { let v = Math.max(-1, Math.min(1, f[i])); v = (v < 0 ? v * 32768 : v * 32767) | 0; b[2 * i] = v & 255; b[2 * i + 1] = (v >> 8) & 255; } let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
   function playChunk(b64) {
@@ -308,7 +318,7 @@
     if (!ws || ws.readyState !== 1 || pagePending || sleeping) return;
     const now = Date.now(), talking = ctx && nextT - ctx.currentTime > 0.05;
     if (!sleepAsked) {
-      if (!talking && now - lastUser > SLEEP_AFTER && now - lastAudio > 3000) { sleepAsked = now; ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: The visitor has been silent for a long time. In ONE short gloomy line in their language, say ' + (touchOnly() ? 'that you are going to sleep now, that they can wake you up by clicking on you (Slovak exactly: "klikni na mňa", Czech exactly: "klikni na mě", English: "tap me"; mention only this, not speaking), and that the red cross switches you off' : 'that you are going to sleep, but you are still all ears (Slovak: "som jedno ucho", Czech: "jsem samé ucho", English: "I am all ears"), and that if they want, they can switch you off with the red cross') + '. In your own new words each time. Do not call any tool.' })); }
+      if (!talking && now - lastUser > SLEEP_AFTER && now - lastAudio > 3000) { sleepAsked = now; ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: The visitor has been silent for a long time. In ONE short gloomy line in their language, say ' + (touchOnly() ? 'that you are going to sleep now, that they can wake you up by clicking on you (Slovak exactly: "klikni na mňa", Czech exactly: "klikni na mě", English: "tap me"; mention only this, not speaking)' : 'that you are going to sleep, but you are still all ears (Slovak: "som jedno ucho", Czech: "jsem samé ucho", English: "I am all ears"), so they can wake you up by speaking') + '. In your own new words each time. Do not call any tool.' })); }
     } else if ((lastAudio > sleepAsked && !talking && now - lastAudio > 1500) || now - sleepAsked > 20000) goSleep();
   };
   const eyesSleep = on => { tiredUntil = on ? performance.now() + 1e9 : 0; eyeState = on ? 'shut' : 'open'; draw(); };
@@ -316,7 +326,7 @@
   const zzz = () => touchOnly() ? ({ sk: 'Zzz… klikni na mňa', cs: 'Zzz… klikni na mě', en: 'Zzz… tap me' }[talkLang] || 'Zzz… tap me') : 'Zzz…';
   const MAX_WAKES = 3; let falseWakes = 0, wakes = 0, vadObj = null, vadLoad = null;
   const MICL = { sk: ['POČÚVAM, SOM JEDNO UCHO', 'Robot spí, ale počúva. Keď niečo povieš, zobudí sa. Klik vypne mikrofón.'], cs: ['POSLOUCHÁM, JSEM SAMÉ UCHO', 'Robot spí, ale poslouchá. Když něco řekneš, probudí se. Klik vypne mikrofon.'], en: ["LISTENING. I'M ALL EARS", 'The robot is asleep but listening. Say something to wake it. Click to turn the microphone off.'] };
-  const sleepUI = () => { const ml = MICL[talkLang] || MICL.en; $mic.querySelector('.rb-ml').textContent = ml[0]; $go.hidden = true; $lang.hidden = true; $x.hidden = false; $mic.hidden = touchOnly(); linkPage = null; say(zzz(), true); status(''); eyesSleep(true); };
+  const sleepUI = () => { $go.hidden = true; $lang.hidden = true; $mic.hidden = true; $eq.hidden = true; linkPage = null; status(''); eyesSleep(true); dissolveBub(() => { if (sleeping && !videoOn) zOn(true); }); };   // spánok: bublina sa rozsype, nad hlavou tri Z (Matúš, 13. 12. 2026)
   function stopListening() {
     clearInterval(vadTimer); clearTimeout(nudgeTimer); vadTimer = 0; nudgeTimer = 0; nudgeBusy = false;
     try { nudgeSrc && nudgeSrc.stop(); } catch (e) {} nudgeSrc = null;
@@ -344,7 +354,7 @@
         onSpeechEnd: audio => { if (sleeping && !nudgeBusy) wake(audio); }
       });
       if (!sleeping) { stopListening(); return; }
-      if (!nudgeBusy) vadObj.start(); $mic.hidden = false;
+      if (!nudgeBusy) vadObj.start();
     } catch (e) {
       // záloha: jednoduchá hlasitosť, ak sa rozpoznávač nenačíta
       try { sleepMic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e2) { stopSleep(); return; }
@@ -359,7 +369,6 @@
         hot = rms > Math.max(0.02, floor * 3) ? hot + 1 : 0;
         if (hot >= 6) wake();
       }, 100);
-      $mic.hidden = false;
     }
     later();
   }
@@ -367,7 +376,7 @@
     if (!sleeping) return;
     if (!nudgeOrder.length) nudgeOrder = (touchOnly() ? [1, 2, 3] : [0, 1, 2, 3, 4, 5]).sort(() => Math.random() - 0.5);   // na mobile len vety bez „stačí povedať“ (Matúš, 13. 12. 2026)
     const i = nudgeOrder.pop(), lines = NUDGE[talkLang] || NUDGE.en; nudgesTotal++;
-    const next = () => { nudgeBusy = false; if (!sleeping) return; try { vadObj && vadObj.start(); } catch (e) {} say(zzz(), true); nudgeTimer = nudgesTotal < NUDGE_MAX ? setTimeout(nudge, 60000 + Math.random() * 30000) : setTimeout(stopSleep, SLEEP_END); };
+    const next = () => { nudgeBusy = false; if (!sleeping) return; try { vadObj && vadObj.start(); } catch (e) {} nudgeTimer = nudgesTotal < NUDGE_MAX ? setTimeout(nudge, 60000 + Math.random() * 30000) : setTimeout(stopSleep, SLEEP_END); };
     try {
       nudgeBusy = true; try { vadObj && vadObj.pause(); } catch (e) {} await ctx.resume();
       const data = await fetch('assets/robot/nudge/' + talkLang + '_' + (i + 1) + '.mp3').then(r => r.arrayBuffer());
@@ -395,7 +404,7 @@
   let active = false, videoOn = false, sleepKind = 'idle', wakeCounted = false, lastLang = '', selfOpenAt = 0, lastReact = 0, hiddenAt = 0, pausedSleep = false, pokes = 0, pokeTimer = 0;
   function playLine(kind, done) {
     const lines = EV[talkLang] || EV.en; let finished = false;
-    const fin = () => { if (finished) return; finished = true; nudgeBusy = false; nudgeSrc = null; try { if (sleeping && vadObj) vadObj.start(); } catch (e) {} if (sleeping) setTimeout(() => { if (sleeping && !nudgeBusy) say(zzz(), true); }, 3500); if (done) done(); };
+    const fin = () => { if (finished) return; finished = true; nudgeBusy = false; nudgeSrc = null; try { if (sleeping && vadObj) vadObj.start(); } catch (e) {} if (done) done(); };
     (async () => {
       nudgeBusy = true; try { vadObj && vadObj.pause(); } catch (e) {}
       if (!ctx) buildAudio(); await ctx.resume();
@@ -458,8 +467,8 @@
   document.querySelector('#content-dialog')?.addEventListener('close', () => { if (lastSection === '#portfolio') setTimeout(() => react('back'), 500); lastSection = ''; });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href^="mailto:"]')) react('mail'); }, true);
 
-  function wake(audio) { if (!sleeping || videoOn) return; wakeCounted = sleepKind === 'idle'; if (wakeCounted) wakes++; stopListening(); sleeping = false; eyesSleep(false); start(true, audio instanceof Float32Array ? audio : null); }
-  function stopSleep() { if (!sleeping) return; stopListening(); sleeping = false; active = false; eyesSleep(false); $t.replaceChildren(); $go.hidden = false; $lang.hidden = false; $go.disabled = false; if (!closed) { $x.hidden = true; place(); } }
+  function wake(audio, byClick) { if (!sleeping || videoOn) return; wakeCounted = !byClick && sleepKind === 'idle'; if (wakeCounted) wakes++; stopListening(); clearTimeout(nudgeTimer); sleeping = false; eyesSleep(false); zOn(false); start(true, audio instanceof Float32Array ? audio : null); }
+  function stopSleep() { if (!sleeping) return; stopListening(); sleeping = false; active = false; eyesSleep(false); zOn(false); $t.replaceChildren(); $go.hidden = false; $lang.hidden = false; $go.disabled = false; $x.hidden = true; $eq.hidden = true; $mic.hidden = true; assembleBub(); }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); if (sleeping && !videoOn) { stopListening(); sleeping = false; pausedSleep = true; } return; }
     const away = hiddenAt && Date.now() - hiddenAt > 8000; hiddenAt = 0;
@@ -469,21 +478,23 @@
 
   async function start(isWake, heard) {
     isWake = isWake === true; active = true; genFirst = !isWake && !heard; const langSw = !isWake && !heard && lastLang && lastLang !== talkLang; lastLang = talkLang;
-    pagePending = null; muteRest = false; linkPage = null;
+    pagePending = null; muteRest = false; linkPage = null; zOn(false);
     $go.disabled = true; status(T.conn);
+    // bublina sa poskladá z pixelov, kým sa robot pripojí (Matúš, 13. 12. 2026)
+    { const was = bubble.classList.contains('show') && !bubble.classList.contains('rb-gone'); const build = () => { $t.replaceChildren(); $go.hidden = true; $lang.hidden = true; $x.hidden = false; $eq.hidden = false; assembleBub(); }; if (was) dissolveBub(build); else build(); }
     if (!ctx) buildAudio(); await ctx.resume();
     // pred oknom prehliadača: veta robota v našej bubline (ak mikrofón ešte nie je povolený)
     let granted = false;
     try { granted = (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; } catch (e) {}
     if (!granted) { say(T.pre, true); await new Promise(r => setTimeout(r, 900)); }
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { status(''); say(T.mic, true); $go.disabled = false; return; }
+    catch (e) { status(''); $go.hidden = false; $lang.hidden = false; $x.hidden = true; $eq.hidden = true; say(T.mic, true); $go.disabled = false; return; }
     ws = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + AGENT);
     ws.onopen = () => {
       ws.send(JSON.stringify({ type: 'conversation_initiation_client_data', conversation_config_override: { agent: { language: talkLang, first_message: heard ? '' : isWake ? WAKE[talkLang] : langSw ? LANGSW[talkLang] : '' }, tts: { stability: 0.5, speed: 0.75 } } }));
       micCtx = new AudioContext({ sampleRate: 16000 });
       const src = micCtx.createMediaStreamSource(mic); proc = micCtx.createScriptProcessor(4096, 1, 1);
-      proc.onaudioprocess = e => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(e.inputBuffer.getChannelData(0)) })); };
+      proc.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); let q = 0; for (let i = 0; i < d.length; i += 4) q += d[i] * d[i]; micLvl = Math.sqrt(q / (d.length / 4)); if (ws && ws.readyState === 1) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(d) })); };
       src.connect(proc); proc.connect(micCtx.destination);
       $go.hidden = true; $lang.hidden = true; $end.hidden = false; status(T.live); offerFirst = !isWake && !langSw; lastUser = Date.now(); sleepAsked = 0; clearInterval(idleTimer); idleTimer = setInterval(idleCheck, 2000);
       hardStop = setTimeout(end, 605000);
@@ -498,7 +509,7 @@
         case 'client_tool_call': { const c = m.client_tool_call || {}; if (c.tool_name === 'open_page') openPage((c.parameters || {}).page); else if (c.tool_name === 'show_link') showLink((c.parameters || {}).page); else if (c.tool_name === 'end_conversation') { if (Date.now() - lastUser > 20000) { sleepAsked = Math.max(1, lastAudio - 1); } else openPage('close'); } break; }
         case 'interruption': stopPlayback(); break;
         case 'user_transcript': if (/[\p{L}\p{N}]/u.test(((m.user_transcription_event || {}).user_transcript) || '')) { linkPage = null; lastUser = Date.now(); } break;
-        case 'agent_response': if (pagePending) { if (saidBefore) { muteRest = true; break; } saidBefore = true; } { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sigh|long sigh|exhales|wearily)[^\]]*\]/i.test(r)) tired(1100); say(r); $x.hidden = false; if (offerFirst) { offerFirst = false; showLink('work'); } break; }
+        case 'agent_response': if (pagePending) { if (saidBefore) { muteRest = true; break; } saidBefore = true; } { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sigh|long sigh|exhales|wearily)[^\]]*\]/i.test(r)) tired(1100); say(r); if (offerFirst) { offerFirst = false; showLink('work'); } break; }
         case 'ping': setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong', event_id: (m.ping_event || {}).event_id })); }, (m.ping_event || {}).ping_ms || 0); break;
       }
     };
@@ -511,7 +522,7 @@
     try { if (micCtx && micCtx.state !== 'closed') micCtx.close().catch(() => {}); } catch (e) {}
     if (mic) mic.getTracks().forEach(t => t.stop()); mic = null;
     setTimeout(stopPlayback, 0);
-    $go.hidden = false; $lang.hidden = false; $go.disabled = false; $end.hidden = true; if (!closed) $x.hidden = true;
+    $go.hidden = false; $lang.hidden = false; $go.disabled = false; $end.hidden = true; $x.hidden = true; $eq.hidden = true; $mic.hidden = true; micLvl = 0;
   }
   function end() { if (ws) ws.close(); cleanup(); }
   $go.addEventListener('click', e => { e.stopPropagation(); stopListening(); sleeping = false; start(); });
@@ -539,10 +550,62 @@
     };
     tick();
   };
-  $x.addEventListener('click', e => { e.stopPropagation(); closed = true; active = false; if (sleeping) { stopListening(); sleeping = false; eyesSleep(false); } if (ws && ws.readyState < 2) { quiet = true; end(); } else cleanup(); burst(); });
+  /* ---------- bublina z pixelov: rozpad a ten istý pohyb pustený odzadu (Matúš, 13. 12. 2026) ---------- */
+  const fx = document.createElement('canvas'); fx.className = 'rb-fx'; main.append(fx); const fg = fx.getContext('2d');
+  let fxRaf = 0, fxBusy = false;
+  const pxSample = () => {
+    shape(); const bw = bubble.offsetWidth, bh = bubble.offsetHeight, o = 3, c = document.createElement('canvas'); c.width = bw + 6; c.height = bh + 30;
+    const g = c.getContext('2d'), d0 = bubble.querySelector('.rb-shape path').getAttribute('d');
+    g.fillStyle = '#000'; g.strokeStyle = RED; g.lineWidth = 6; const p2 = new Path2D(d0); g.fill(p2); g.stroke(p2);
+    const br = bubble.getBoundingClientRect();
+    bubble.querySelectorAll('.rb-link,button.rb-go:not([hidden]),.rb-mail,.rb-lang:not([hidden]) button,.rb-mic:not([hidden]) .rb-ml,p.rb-text').forEach(el => {
+      if (el.matches('p.rb-text') && el.querySelector('a,button')) return; const r = el.getBoundingClientRect(); if (!r.width) return; const cs = getComputedStyle(el), txt = el.textContent.trim(); if (!txt) return;
+      g.font = cs.fontSize + ' Silkscreen,monospace'; g.fillStyle = cs.color; g.textBaseline = 'top'; g.fillText(txt, r.left - br.left + o, r.top - br.top + o + 3);
+      if (/rb-link|rb-go/.test(el.className)) { g.fillStyle = RED; g.fillRect(r.left - br.left + o, r.bottom - br.top - 6 + o, Math.min(r.width, g.measureText(txt).width), 4); } });
+    bubble.querySelectorAll('.rb-eq:not([hidden]) i,.rb-x:not([hidden]) rect').forEach(el => { const r = el.getBoundingClientRect(); if (!r.width) return; g.fillStyle = el.tagName === 'rect' ? RED : getComputedStyle(el).backgroundColor; g.fillRect(r.left - br.left + o, r.top - br.top + o, r.width, r.height); });
+    const m = main.getBoundingClientRect(), d = g.getImageData(0, 0, c.width, c.height).data, out = [], L = br.left - m.left - o, T = br.top - m.top - o, S = 5;
+    for (let y = 2; y < c.height; y += S) for (let x = 2; x < c.width; x += S) { const i = (y * c.width + x) * 4; if (d[i + 3] > 60 && d[i] + d[i + 1] + d[i + 2] > 120) out.push({ tx: L + x - 2, ty: T + y - 2, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')', d: x / bw * 320 + Math.random() * 260, vx: (Math.random() - .5) * .09, vy: -(Math.random() * .12 + .02) }); }
+    return out;
+  };
+  const pxRun = (back, P, done) => {
+    cancelAnimationFrame(fxRaf); const m = main.getBoundingClientRect(), dpr = devicePixelRatio || 1, DUR = 1300, S = 5;
+    fx.width = m.width * dpr; fx.height = m.height * dpr; fx.style.width = m.width + 'px'; fx.style.height = m.height + 'px'; fg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const dot = (x, y, c, a) => { if (a <= 0) return; fg.globalAlpha = Math.round(Math.min(1, a) * 4) / 4; fg.fillStyle = c; fg.fillRect(Math.round(x / S) * S, Math.round(y / S) * S, S, S); };
+    fxBusy = true; const t0 = performance.now();
+    const f = now => { const e = now - t0, t = back ? DUR - e : e; fg.clearRect(0, 0, m.width, m.height);
+      P.forEach(p => { const k = t - p.d; if (k < 0) dot(p.tx, p.ty, p.c, 1); else dot(p.tx + p.vx * k, p.ty + p.vy * k + 0.00012 * k * k, p.c, 1 - k / 650); });
+      if (e < DUR) fxRaf = requestAnimationFrame(f); else { fg.clearRect(0, 0, m.width, m.height); fxBusy = false; done && done(); } };
+    fxRaf = requestAnimationFrame(f);
+  };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function dissolveBub(done) {
+    if (!bubble.classList.contains('show') || bubble.classList.contains('rb-gone')) { done && done(); return; }
+    if (reduced) { bubble.classList.add('rb-gone'); done && done(); return; }
+    const P = pxSample(); bubble.classList.add('rb-gone'); pxRun(false, P, done);
+  }
+  function assembleBub(done) {
+    place(); bubble.style.visibility = ''; bubble.classList.add('show', 'rb-gone');
+    if (reduced) { bubble.classList.remove('rb-gone'); done && done(); return; }
+    const P = pxSample(); pxRun(true, P, () => { bubble.classList.remove('rb-gone'); place(); done && done(); });
+  }
+  /* ---------- Zzz: tri červené Z od najmenšieho po najväčšie, dookola, bez nápisu (Matúš, 13. 12. 2026) ---------- */
+  const ZZ = [0, 1, 2].map(() => { const z = document.createElement('span'); z.className = 'rb-z'; z.textContent = 'Z'; z.setAttribute('aria-hidden', 'true'); main.append(z); return z; });
+  let zT = 0;
+  const zPlace = () => { const m = main.getBoundingClientRect(), a = win.getBoundingClientRect(), k = a.width / 340, x0 = a.left - m.left + a.width * .78, y0 = a.top - m.top + a.height * .2, sz = [22, 36, 56];
+    ZZ.forEach((z, i) => { z.style.fontSize = sz[i] * k + 'px'; z.style.left = Math.min(m.width - sz[i] * k - 4, x0 + i * a.width * .09) + 'px'; z.style.top = (y0 - [0, .2, .48][i] * a.height - sz[i] * k) + 'px'; }); };
+  function zOn(on) { clearInterval(zT); ZZ.forEach(z => z.classList.remove('on')); if (!on) return; zPlace(); let s = 0; zT = setInterval(() => { const n = s++ % 4; ZZ.forEach((z, i) => z.classList.toggle('on', i < n)); }, 500); }
+  addEventListener('resize', () => { if (zT) zPlace(); });
+  /* ---------- pixelová vlna: hýbe sa, keď hovorí návštevník ---------- */
+  setInterval(() => {
+    if (!active || sleeping || $eq.hidden) return;
+    const busy = $t.childNodes.length > 0 || linkPage; $eq.style.display = busy ? 'none' : ''; $mic.hidden = busy || touchOnly() || !(ws && ws.readyState === 1); if (busy) return;
+    const robotTalk = ctx && nextT - ctx.currentTime > 0.05, lv = robotTalk ? 0 : Math.min(1, Math.max(0, (micLvl - 0.012) / 0.08));
+    $mic.querySelector('.rb-ml').textContent = (MICL[talkLang] || MICL.en)[0];
+    $eq.querySelectorAll('i').forEach(b => { b.style.height = 5 * (1 + Math.round(lv * Math.random() * 7)) + 'px'; });
+  }, 110);
+  $x.addEventListener('click', e => { e.stopPropagation(); if (fxBusy) return; if (!active || sleeping) return; sleepKind = 'idle'; goSleep('idle'); });   // pauza = spánok, hlas alebo klik ho zobudí (Matúš, 13. 12. 2026)
   $end.addEventListener('click', e => { e.stopPropagation(); active = false; end(); });
   $mic.addEventListener('click', e => { e.stopPropagation(); stopSleep(); });
-  bubble.addEventListener('click', e => { if (!sleeping || !touchOnly() || e.target.closest('.rb-x')) return; e.stopPropagation(); if (wakes < MAX_WAKES) wake(); else stopSleep(); });
   addEventListener('pagehide', () => { stopListening(); end(); });
 
   /* ---------- klik na robota otvorí WORK (hra je v bubline) ---------- */
@@ -554,6 +617,7 @@
     if (!art.contains(e.target)) return;
     e.stopPropagation(); e.preventDefault();
     art.classList.remove('is-pointer-over');
+    if (sleeping && !videoOn) { wake(null, true); return; }   // klik na spiaceho robota ho zobudí
     const openWork = () => document.querySelector('nav a[href="#portfolio"]')?.click();
     if (!active || closed) { openWork(); return; }
     // počas rozhovoru: jeden klik = WORK, viac klikov rýchlo za sebou = robot sa ozve (Matúš, 13. 12. 2026)
