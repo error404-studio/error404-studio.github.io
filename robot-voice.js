@@ -254,7 +254,7 @@
   }
 
   /* ---------- rozhovor ---------- */
-  let micLvl = 0, lastSpk = 0, ws, mic, micCtx, proc, outRate = 44100, nextT = 0, playing = [], hardStop = 0, wrapUp = 0;
+  let micLvl = 0, lastSpk = 0, pauseHint = false, replies = 0, ws, mic, micCtx, proc, outRate = 44100, nextT = 0, playing = [], hardStop = 0, wrapUp = 0;
   const b64ToF32 = b64 => { const bin = atob(b64), n = bin.length >> 1, o = new Float32Array(n); for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; o[i] = v / 32768; } return o; };
   const f32ToB64 = f => { const b = new Uint8Array(f.length * 2); for (let i = 0; i < f.length; i++) { let v = Math.max(-1, Math.min(1, f[i])); v = (v < 0 ? v * 32768 : v * 32767) | 0; b[2 * i] = v & 255; b[2 * i + 1] = (v >> 8) & 255; } let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
   function playChunk(b64) {
@@ -517,7 +517,7 @@
         case 'client_tool_call': { const c = m.client_tool_call || {}; if (c.tool_name === 'open_page') openPage((c.parameters || {}).page); else if (c.tool_name === 'show_link') queueLink((c.parameters || {}).page); else if (c.tool_name === 'end_conversation') { if (Date.now() - lastUser > 20000) { sleepAsked = Math.max(1, lastAudio - 1); } else openPage('close'); } break; }
         case 'interruption': stopPlayback(); break;
         case 'user_transcript': if (/[\p{L}\p{N}]/u.test(((m.user_transcription_event || {}).user_transcript) || '')) { linkPage = null; lastUser = Date.now(); } break;
-        case 'agent_response': if (pagePending) { if (saidBefore) { muteRest = true; break; } saidBefore = true; } { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sigh|long sigh|exhales|wearily)[^\]]*\]/i.test(r)) tired(1100); say(r); if (offerFirst) { offerFirst = false; if (/pr[áa]c|work|vide/i.test(r)) queuedLink = 'work'; } break; }   // WORK len keď o ňom robot hovorí (Matúš, 13. 12. 2026)
+        case 'agent_response': if (pagePending) { if (saidBefore) { muteRest = true; break; } saidBefore = true; } { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sigh|long sigh|exhales|wearily)[^\]]*\]/i.test(r)) tired(1100); replies++; say(r); if (offerFirst) { offerFirst = false; if (/pr[áa]c|work|vide/i.test(r)) queuedLink = 'work'; } break; }   // WORK len keď o ňom robot hovorí (Matúš, 13. 12. 2026)
         case 'ping': setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong', event_id: (m.ping_event || {}).event_id })); }, (m.ping_event || {}).ping_ms || 0); break;
       }
     };
@@ -609,6 +609,9 @@
     const talkNow = ctx && nextT - ctx.currentTime > 0.05;
     if (queuedLink && !talkNow && Date.now() - lastAudio > 400 && !bubble.classList.contains('rb-gone')) { const q = queuedLink; queuedLink = null; showLink(q); }
     bubble.classList.toggle('rb-solo', !$x.hidden && !$t.childNodes.length && !bubble.classList.contains('rb-spk'));
+    // raz za návštevu robot vlastnými slovami povie, že pauzou ho vypneš; až keď dohovorí a je ticho (Matúš, 13. 12. 2026)
+    { const n = Date.now(); if (!pauseHint && replies > 0 && ws && ws.readyState === 1 && !talkNow && !pagePending && !sleepAsked && !queuedLink && n - lastAudio > 2500 && n - lastUser > 2500 && n - lastSpk > 2500) {
+      pauseHint = true; ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: In ONE short sarcastic line in the conversation language (at most twelve words), tell the visitor that the pause button in your speech bubble switches you off (idea only, Slovak: "tou pauzou v bubline ma vypneš", Czech: "tou pauzou v bublině mě vypneš", English: "the pause button in my bubble switches me off"). Always new words. Do not call any tool. Do not ask a question.' })); } }
     if ($eq.hidden) return;
     // vlna len keď hovorí návštevník; v bubline žiadne nápisy, tie hovorí robot (Matúš, 13. 12. 2026)
     $mic.hidden = true;
