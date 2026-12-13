@@ -302,7 +302,7 @@
     if (!ws || ws.readyState !== 1 || pagePending || sleeping) return;
     const now = Date.now(), talking = ctx && nextT - ctx.currentTime > 0.05;
     if (!sleepAsked) {
-      if (!talking && now - lastUser > SLEEP_AFTER && now - lastAudio > 3000) { sleepAsked = now; ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: The visitor has been silent for a long time. In ONE short gloomy line in their language, say that you are going to sleep now and that they can wake you up just by saying something. Do not call any tool.' })); }
+      if (!talking && now - lastUser > SLEEP_AFTER && now - lastAudio > 3000) { sleepAsked = now; ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: The visitor has been silent for a long time. In ONE short gloomy line in their language, say that you are going to sleep now and that they can wake you up just by ' + (touchOnly() ? 'tapping you (mention only tapping, one short line)' : 'saying something') + '. Do not call any tool.' })); }
     } else if ((lastAudio > sleepAsked && !talking && now - lastAudio > 1500) || now - sleepAsked > 20000) goSleep();
   };
   const eyesSleep = on => { tiredUntil = on ? performance.now() + 1e9 : 0; eyeState = on ? 'shut' : 'open'; draw(); };
@@ -357,7 +357,7 @@
   }
   async function nudge() {
     if (!sleeping) return;
-    if (!nudgeOrder.length) nudgeOrder = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
+    if (!nudgeOrder.length) nudgeOrder = (touchOnly() ? [1, 2, 3] : [0, 1, 2, 3, 4, 5]).sort(() => Math.random() - 0.5);   // na mobile len vety bez „stačí povedať“ (Matúš, 13. 12. 2026)
     const i = nudgeOrder.pop(), lines = NUDGE[talkLang] || NUDGE.en; nudgesTotal++;
     const next = () => { nudgeBusy = false; if (!sleeping) return; try { vadObj && vadObj.start(); } catch (e) {} say(zzz()); nudgeTimer = nudgesTotal < NUDGE_MAX ? setTimeout(nudge, 60000 + Math.random() * 30000) : setTimeout(stopSleep, SLEEP_END); };
     try {
