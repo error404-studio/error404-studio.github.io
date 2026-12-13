@@ -106,6 +106,9 @@
   .rb-burst{position:absolute;z-index:11;pointer-events:none;image-rendering:pixelated}
   @media(max-width:760px){.robot-bubble .rb-lang button{font-size:15px}.robot-bubble{padding:4px 48px 15px}.robot-bubble p.rb-text:has(.rb-link){overflow:visible;display:block;padding:4px 0 4px;margin-bottom:0}}   /* hru ponúka robot sám odkazom (Matúš, 12. 12. 2026) */
   @media(max-width:760px){.robot-bubble .rb-link,.robot-bubble button.rb-go{font-size:22px;text-underline-offset:6px}}
+  .robot-bubble p.rb-text.rb-zzz{font:28px/1.3 Silkscreen,monospace;letter-spacing:-.02em;text-align:center;padding:0;-webkit-line-clamp:unset}
+  @media(min-width:761px){.robot-bubble p.rb-text.rb-zzz{margin:0;min-height:0;padding:6px 0 4px}}
+  @media(max-width:760px){.robot-bubble p.rb-text.rb-zzz{font-size:20px;overflow:visible;display:block}}
   .robot-bubble .rb-st{color:var(--muted);font-size:9px}`;
   document.head.append(css);
 
@@ -253,6 +256,7 @@
   const say = txt => {
     if (linkPage) return;
     let clean = txt.replace(/\[[^\]]*\]\s*/g, '').replace(mailRe, MAIL).trim();
+    $t.classList.toggle('rb-zzz', clean.startsWith('Zzz'));   // Zzz veľkým písmom (Matúš, 13. 12. 2026)
     // mobil: v malej bubline musí e-mail ostať vždy viditeľný, preto vtedy ukáže len vetu s e-mailom
     if (mobile() && clean.includes(MAIL)) { const parts = clean.split(/(?<=[.!?…])\s+/); const one = parts.find(t => t.includes(MAIL)) || MAIL; clean = one.length > 70 ? MAIL : one; }
     $t.replaceChildren();
