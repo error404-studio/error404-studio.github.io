@@ -371,7 +371,7 @@
         case 'audio': if (muteRest) break; if (m.audio_event && m.audio_event.audio_base_64) { lastAudio = Date.now(); playChunk(m.audio_event.audio_base_64); } break;
         case 'client_tool_call': { const c = m.client_tool_call || {}; if (c.tool_name === 'open_page') openPage((c.parameters || {}).page); else if (c.tool_name === 'show_link') showLink((c.parameters || {}).page); else if (c.tool_name === 'end_conversation') { if (Date.now() - lastUser > 20000) { sleepAsked = Math.max(1, lastAudio - 1); } else openPage('close'); } break; }
         case 'interruption': stopPlayback(); break;
-        case 'user_transcript': linkPage = null; lastUser = Date.now(); break;
+        case 'user_transcript': if (/[\p{L}\p{N}]/u.test(((m.user_transcription_event || {}).user_transcript) || '')) { linkPage = null; lastUser = Date.now(); } break;
         case 'agent_response': if (pagePending) { if (saidBefore) { muteRest = true; break; } saidBefore = true; } { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sighs|wearily)\]/i.test(r)) tired(1100); say(r); $x.hidden = false; if (offerFirst) { offerFirst = false; showLink('work'); } break; }
         case 'ping': setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong', event_id: (m.ping_event || {}).event_id })); }, (m.ping_event || {}).ping_ms || 0); break;
       }
