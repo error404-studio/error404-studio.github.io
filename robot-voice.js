@@ -293,7 +293,7 @@
     if (!ws || ws.readyState !== 1 || pagePending || sleeping) return;
     const now = Date.now(), talking = ctx && nextT - ctx.currentTime > 0.05;
     if (!sleepAsked) {
-      if (!talking && now - Math.max(lastUser, lastAudio) > SLEEP_AFTER) { sleepAsked = now; ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: The visitor has been silent for a long time. In ONE short gloomy line in their language, say that you are going to sleep now and that they can wake you up just by saying something. Do not call any tool.' })); }
+      if (!talking && now - lastUser > SLEEP_AFTER && now - lastAudio > 3000) { sleepAsked = now; ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: The visitor has been silent for a long time. In ONE short gloomy line in their language, say that you are going to sleep now and that they can wake you up just by saying something. Do not call any tool.' })); }
     } else if ((lastAudio > sleepAsked && !talking && now - lastAudio > 1500) || now - sleepAsked > 20000) goSleep();
   };
   const eyesSleep = on => { tiredUntil = on ? performance.now() + 1e9 : 0; eyeState = on ? 'shut' : 'open'; draw(); };
