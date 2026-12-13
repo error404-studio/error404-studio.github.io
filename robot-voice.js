@@ -250,7 +250,7 @@
   }
 
   /* ---------- rozhovor ---------- */
-  let micLvl = 0, ws, mic, micCtx, proc, outRate = 44100, nextT = 0, playing = [], hardStop = 0, wrapUp = 0;
+  let micLvl = 0, lastSpk = 0, ws, mic, micCtx, proc, outRate = 44100, nextT = 0, playing = [], hardStop = 0, wrapUp = 0;
   const b64ToF32 = b64 => { const bin = atob(b64), n = bin.length >> 1, o = new Float32Array(n); for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; o[i] = v / 32768; } return o; };
   const f32ToB64 = f => { const b = new Uint8Array(f.length * 2); for (let i = 0; i < f.length; i++) { let v = Math.max(-1, Math.min(1, f[i])); v = (v < 0 ? v * 32768 : v * 32767) | 0; b[2 * i] = v & 255; b[2 * i + 1] = (v >> 8) & 255; } let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
   function playChunk(b64) {
@@ -481,7 +481,7 @@
     pagePending = null; muteRest = false; linkPage = null; zOn(false);
     $go.disabled = true; status(T.conn);
     // bublina sa poskladá z pixelov, kým sa robot pripojí (Matúš, 13. 12. 2026)
-    { const was = bubble.classList.contains('show') && !bubble.classList.contains('rb-gone'); const build = () => { $t.replaceChildren(); $go.hidden = true; $lang.hidden = true; $x.hidden = false; $eq.hidden = false; assembleBub(); }; if (was) dissolveBub(build); else build(); }
+    { const was = bubble.classList.contains('show') && !bubble.classList.contains('rb-gone'); const build = () => { $t.replaceChildren(); $go.hidden = true; $lang.hidden = true; $x.hidden = false; $eq.hidden = false; $eq.style.display = 'none'; assembleBub(); }; if (was) dissolveBub(build); else build(); }
     if (!ctx) buildAudio(); await ctx.resume();
     // pred oknom prehliadača: veta robota v našej bubline (ak mikrofón ešte nie je povolený)
     let granted = false;
@@ -598,9 +598,11 @@
   /* ---------- pixelová vlna: hýbe sa, keď hovorí návštevník ---------- */
   setInterval(() => {
     if (!active || sleeping || $eq.hidden) return;
-    const busy = $t.childNodes.length > 0 || linkPage; $eq.style.display = busy ? 'none' : ''; $mic.hidden = busy || touchOnly() || !(ws && ws.readyState === 1); if (busy) return;
-    const robotTalk = ctx && nextT - ctx.currentTime > 0.05, lv = robotTalk ? 0 : Math.min(1, Math.max(0, (micLvl - 0.012) / 0.08));
-    $mic.querySelector('.rb-ml').textContent = (MICL[talkLang] || MICL.en)[0];
+    // vlna len keď hovorí návštevník; v bubline žiadne nápisy, tie hovorí robot (Matúš, 13. 12. 2026)
+    $mic.hidden = true;
+    const robotTalk = ctx && nextT - ctx.currentTime > 0.05, lv = robotTalk ? 0 : Math.min(1, Math.max(0, (micLvl - 0.012) / 0.08)), now = Date.now();
+    if (lv > 0.12) lastSpk = now;
+    const busy = $t.childNodes.length > 0 || linkPage || robotTalk || now - lastSpk > 700; const was = $eq.style.display !== 'none'; $eq.style.display = busy ? 'none' : ''; if (was === busy) place(); if (busy) return;
     $eq.querySelectorAll('i').forEach(b => { b.style.height = 5 * (1 + Math.round(lv * Math.random() * 7)) + 'px'; });
   }, 110);
   $x.addEventListener('click', e => { e.stopPropagation(); if (fxBusy) return; if (!active || sleeping) return; sleepKind = 'idle'; goSleep('idle'); });   // pauza = spánok, hlas alebo klik ho zobudí (Matúš, 13. 12. 2026)
