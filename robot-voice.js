@@ -19,6 +19,9 @@
   // úvodnú vetu si robot vymyslí sám, zakaždým inú (Matúš, 13. 12. 2026); FIRSTS sú len ukážky tónu
   let genFirst = false;
   const GREET_TOPICS = ['Matúš', 'Max', 'Matúš and Max together', 'yourself', 'the visitor', 'the future', 'AI', 'the internet', 'your job as a website doorman', 'your battery', 'the universe', 'humans', 'robots', 'Prague', 'Mondays', 'coffee you cannot drink', 'cookies', 'your pixels', 'being made entirely of AI'];
+  // zobudenie a zmena jazyka: veta vždy nová, nikdy rovnaká (Matúš, 13. 12. 2026: nech sa frázy nikdy neopakujú)
+  const wakeMsg = () => 'SYSTEM: The visitor has just woken you up from your nap. Say ONE short, grumpy, sarcastic line in the conversation language (at most twelve words) about being woken up, then ask what they want. Completely new words every time: never reuse a line you have said before, and never "Hm? You woke me up... what do you want". Do not call any tool. Do not mention any system. Random seed: ' + Math.floor(Math.random() * 1e6);
+  const langMsg = () => 'SYSTEM: The visitor has just switched you to this language. Say ONE short, sarcastic line in this language (at most twelve words) about speaking a different language but having the same gloom, then ask what they want. Completely new words every time; never "Different language... same depression". Do not call any tool. Do not mention any system. Random seed: ' + Math.floor(Math.random() * 1e6);
   const greetMsg = () => { const t = GREET_TOPICS[Math.floor(Math.random() * GREET_TOPICS.length)]; return 'SYSTEM: A new visitor has just opened the website. Greet them now with your opening line in the conversation language: invent a brand-new, sharply SARCASTIC remark (say the opposite of what you mean, deadpan, depressively ironic, funny); this time make it about: ' + t + ' (you may gently mock Matúš and Max, yourself or the visitor; never mean), then offer to show their work. The only limit: the whole line must be spoken in under 10 seconds; you speak slowly, so use AT MOST 14 words in total, including the offer. Every visitor gets a different line: do not start with \"another visitor\" or \"a visitor\", and never copy the examples. Never mention entropy. Do NOT call show_link or any other tool: the website already shows the big WORK link by itself. Say only this one line and then wait silently for the visitor. Do not mention any system. Random seed: ' + Math.floor(Math.random() * 1e6) + '. Examples of the TONE only: ' + FIRSTS.sk.concat(FIRSTS.en).map(x => '\"' + x.replace(/\[[^\]]*\]\s*/g, '') + '\"').join(' / '); };
   const pickFirst = lg => { const a = FIRSTS[lg] || FIRSTS.en; let last = -1; try { last = +localStorage.getItem('rbFirst'); } catch (e) {} let i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === last) i = (i + 1 + Math.floor(Math.random() * (a.length - 1))) % a.length; try { localStorage.setItem('rbFirst', i); } catch (e) {} return a[i]; };
   const T = {
@@ -410,8 +413,10 @@
     poke: 'clicked on you, the robot, several times in a row (idea: stop poking you, your pixels are sensitive)'
   };
   let active = false, videoOn = false, sleepKind = 'idle', wakeCounted = false, lastLang = '', selfOpenAt = 0, lastReact = 0, hiddenAt = 0, pausedSleep = false, pokes = 0, pokeTimer = 0;
+  const usedLines = new Set();   // nahratá veta zaznie za návštevu najviac raz (Matúš, 13. 12. 2026)
   function playLine(kind, done) {
     const lines = EV[talkLang] || EV.en; let finished = false;
+    if (usedLines.has(kind)) { if (done) done(); return; } usedLines.add(kind);
     const fin = () => { if (finished) return; finished = true; nudgeBusy = false; nudgeSrc = null; try { if (sleeping && vadObj) vadObj.start(); } catch (e) {} if (sleeping && !videoOn && sleepKind !== 'pause') { zOn(true); eyesSleep(true); } if (done) done(); };
     (async () => {
       nudgeBusy = true; try { vadObj && vadObj.pause(); } catch (e) {}
@@ -485,7 +490,7 @@
   });
 
   async function start(isWake, heard) {
-    isWake = isWake === true; active = true; genFirst = !isWake && !heard; const langSw = !isWake && !heard && lastLang && lastLang !== talkLang; lastLang = talkLang;
+    isWake = isWake === true; active = true; genFirst = !heard; const langSw = !isWake && !heard && lastLang && lastLang !== talkLang; lastLang = talkLang;
     pagePending = null; muteRest = false; linkPage = null; zOn(false);
     $go.disabled = true; status(T.conn);
     // bublina sa poskladá z pixelov, kým sa robot pripojí (Matúš, 13. 12. 2026)
@@ -500,7 +505,7 @@
     catch (e) { status(''); $go.hidden = false; $lang.hidden = false; $x.hidden = true; $eq.hidden = true; say(T.mic, true); $go.disabled = false; return; }
     ws = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + AGENT);
     ws.onopen = () => {
-      ws.send(JSON.stringify({ type: 'conversation_initiation_client_data', conversation_config_override: { agent: { language: talkLang, first_message: heard ? '' : isWake ? WAKE[talkLang] : langSw ? LANGSW[talkLang] : '' }, tts: { stability: 0.5, speed: 0.75 } } }));
+      ws.send(JSON.stringify({ type: 'conversation_initiation_client_data', conversation_config_override: { agent: { language: talkLang, first_message: '' }, tts: { stability: 0.5, speed: 0.75 } } }));
       micCtx = new AudioContext({ sampleRate: 16000 });
       const src = micCtx.createMediaStreamSource(mic); proc = micCtx.createScriptProcessor(4096, 1, 1);
       proc.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); let q = 0; for (let i = 0; i < d.length; i += 4) q += d[i] * d[i]; micLvl = Math.sqrt(q / (d.length / 4)); if (ws && ws.readyState === 1) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(d) })); };
@@ -512,7 +517,7 @@
     ws.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       switch (m.type) {
-        case 'conversation_initiation_metadata': { if (genFirst && !langSw) { genFirst = false; ws.send(JSON.stringify({ type: 'user_message', text: greetMsg() })); } if (heard) { const h = heard; heard = null; for (let i = 0; i < h.length; i += 4096) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(h.subarray(i, i + 4096)) })); const t0 = Date.now(); setTimeout(() => { if (lastUser < t0 && ws && ws.readyState === 1 && !sleeping) { if (wakeCounted) wakes = Math.max(0, wakes - 1); falseWakes++; if (falseWakes >= 3) goSleep('pause'); else goSleep(); } }, 9000); }   // ak to nebola reč (žiadne slová), potichu späť do spánku   // prvé slová návštevníka zo spánku
+        case 'conversation_initiation_metadata': { if (genFirst) { genFirst = false; ws.send(JSON.stringify({ type: 'user_message', text: isWake ? wakeMsg() : langSw ? langMsg() : greetMsg() })); } if (heard) { const h = heard; heard = null; for (let i = 0; i < h.length; i += 4096) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(h.subarray(i, i + 4096)) })); const t0 = Date.now(); setTimeout(() => { if (lastUser < t0 && ws && ws.readyState === 1 && !sleeping) { if (wakeCounted) wakes = Math.max(0, wakes - 1); falseWakes++; if (falseWakes >= 3) goSleep('pause'); else goSleep(); } }, 9000); }   // ak to nebola reč (žiadne slová), potichu späť do spánku   // prvé slová návštevníka zo spánku
           const f = (m.conversation_initiation_metadata_event || {}).agent_output_audio_format || 'pcm_16000'; const r = parseInt(String(f).split('_')[1], 10); if (r) outRate = r; break; }
         case 'audio': if (muteRest) break; if (m.audio_event && m.audio_event.audio_base_64) { lastAudio = Date.now(); playChunk(m.audio_event.audio_base_64); } break;
         case 'client_tool_call': { const c = m.client_tool_call || {}; if (c.tool_name === 'open_page') openPage((c.parameters || {}).page); else if (c.tool_name === 'show_link') queueLink((c.parameters || {}).page); else if (c.tool_name === 'end_conversation') { if (Date.now() - lastUser > 20000) { sleepAsked = Math.max(1, lastAudio - 1); } else openPage('close'); } break; }
