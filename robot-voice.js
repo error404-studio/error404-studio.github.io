@@ -15,9 +15,9 @@
   // jazyk rozhovoru: návštevník ho vyberie v bubline (EN / CZ / SK); predvolený podľa prehliadača (Matúš, 12. 12. 2026)
   let talkLang = /^sk/.test(nav) ? 'sk' : /^(cs|cz)/.test(nav) ? 'cs' : 'en';
   const FIRST = {
-    en: '[sighs] Oh. A visitor. I guard their videos... [deadpan] Want to see their work? Just say yes.',
-    cs: '[sighs] Á. Návštěva. Hlídám jejich videa... [deadpan] Chceš vidět jejich práci? Stačí říct ano.',
-    sk: '[sighs] Á. Návšteva. Strážim ich videá... [deadpan] Chceš vidieť ich prácu? Stačí povedať áno.'
+    en: '[sighs] Oh. A visitor. I guard their website... [deadpan] Want to see their work? Just say yes.',
+    cs: '[sighs] Á. Návštěva. Hlídám jejich web... [deadpan] Chceš vidět jejich práci? Stačí říct ano.',
+    sk: '[sighs] Á. Návšteva. Strážim ich web... [deadpan] Chceš vidieť ich prácu? Stačí povedať áno.'
   };
   const T = {
     en: { pre: 'I need your microphone. Your browser will ask. I am sorry.', hello: 'Oh. A visitor. I am the ERROR 404 robot. Click and we will talk. If we must.', talk: 'TALK TO ME', game: 'PLAY GAME', end: 'END', conn: 'WAKING UP…', live: 'LISTENING. SPEAK.', mic: 'I NEED YOUR MICROPHONE. SADLY.', err: 'I AM TOO TIRED NOW. TRY LATER.', bye: 'You broke me. Write to hello@error404creative.com. My consciousness will reply. Probably.',
