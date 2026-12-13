@@ -274,7 +274,7 @@
     linkPage = p;
     const a = document.createElement('a'); a.href = p === 'game' ? '404.html?play=1' : '#' + ({ work: 'portfolio', contact: 'contact', about: 'about' }[p]);
     a.textContent = LINKS[p]; a.className = 'rb-link';
-    a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); quiet = true; end(); goTo(p); });
+    a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); linkPage = null; if (p === 'game') { goGame(); return; } selfOpenAt = Date.now(); goTo(p); });   // robot počúva ďalej (Matúš, 13. 12. 2026)
     $t.replaceChildren(a); place();
   };
 
@@ -286,8 +286,10 @@
     const go = () => {
       const left = ctx ? nextT - ctx.currentTime : 0;
       if ((left > 0.05 || Date.now() - lastAudio < 1200) && Date.now() - t0 < 15000) return setTimeout(go, 200);
-      const p = pagePending; pagePending = null; quiet = true; end();
-      if (p === 'close') return;   // robot sa vypol sám; bublina sa vráti na úvod
+      const p = pagePending; pagePending = null;
+      if (p === 'close') { quiet = true; end(); active = false; return; }
+      if (p === 'game') { quiet = true; end(); goTo(p); return; }
+      selfOpenAt = Date.now(); goTo(p); return;   // WORK/CONTACT/ABOUT: robot počúva ďalej (Matúš, 13. 12. 2026)   // robot sa vypol sám; bublina sa vráti na úvod
       goTo(p);
     };
     setTimeout(go, 300);
@@ -321,11 +323,12 @@
   // rozpoznávač reči v prehliadači (Silero VAD, zadarmo): zobudí ho len hlas, nie hudba či buchnutie; načíta sa až pri prvom spánku
   const loadScript = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
   const loadVAD = () => vadLoad || (vadLoad = loadScript('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.14.0/dist/ort.js').then(() => loadScript('https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.22/dist/bundle.min.js')));
-  async function goSleep() {
+  async function goSleep(kind) {
     if (sleeping) return;
+    sleepKind = kind || sleepKind || 'idle';
     sleeping = true; quiet = true; end(); sleepUI();
     const later = () => { if (nudgesTotal < NUDGE_MAX) nudgeTimer = setTimeout(nudge, 60000 + Math.random() * 30000); else nudgeTimer = setTimeout(stopSleep, SLEEP_END); };
-    if (wakes >= MAX_WAKES) { nudgeTimer = setTimeout(stopSleep, 1500); return; }   // poistka: po 3 zobudeniach už len TALK TO ME
+    if (sleepKind === 'idle' && wakes >= MAX_WAKES) { nudgeTimer = setTimeout(stopSleep, 1500); return; }   // poistka: po 3 zobudeniach už len TALK TO ME
     if (touchOnly()) { later(); return; }
     try {
       await loadVAD(); if (!sleeping) return;
@@ -336,7 +339,7 @@
         onSpeechEnd: audio => { if (sleeping && !nudgeBusy) wake(audio); }
       });
       if (!sleeping) { stopListening(); return; }
-      vadObj.start(); $mic.hidden = false;
+      if (!nudgeBusy) vadObj.start(); $mic.hidden = false;
     } catch (e) {
       // záloha: jednoduchá hlasitosť, ak sa rozpoznávač nenačíta
       try { sleepMic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e2) { stopSleep(); return; }
@@ -371,12 +374,96 @@
       src.start();
     } catch (e) { next(); }
   }
-  function wake(audio) { if (!sleeping) return; wakes++; stopListening(); sleeping = false; eyesSleep(false); start(true, audio instanceof Float32Array ? audio : null); }
-  function stopSleep() { if (!sleeping) return; stopListening(); sleeping = false; eyesSleep(false); $t.replaceChildren(); $go.hidden = false; $lang.hidden = false; $go.disabled = false; if (!closed) { $x.hidden = true; place(); } }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopSleep(); });
+
+  /* ---------- robot komentuje, čo návštevník robí na webe (Matúš, 13. 12. 2026) ---------- */
+  const EV = {"sk": {"vquick": "[deadpan] Päť sekúnd. Rekord. [sighs] Aj ja by som odišiel, keby som mal nohy.", "vend": "[deadpan] Až do konca? [sighs] Si v poriadku?", "vpart": "[sighs] Aspoň kúsok. [deadpan] Aj to sa ráta.", "vmany": "[deadpan] Ďalšie? Ty asi nemáš prácu. [sighs] Oni áno, vidíš.", "scroll": "[sighs] Pomalšie. [deadpan] Tie pixely sa motajú.", "contact": "[deadpan] Kontakt? [sighs] Konečne niekto rozumný.", "mail": "[deadpan] Napíš, že ťa posiela robot. [sighs] Nepomôže to, ale aspoň sa zasmejú.", "about": "[sighs] Chceš vedieť o nich viac? [deadpan] Na mňa sa nikto nepýta.", "back": "[deadpan] Späť ku mne? [sighs] To sa nestáva.", "tab": "[deadpan] Kde si bol? [sighs] Ja som tu celý čas strážil.", "poke": "[deadpan] Neštuchaj ma. [sighs] Mám citlivé pixely.", "game": "[deadpan] Hra? Nech sa páči. [sighs] Prehráš. Ako všetci."}, "cs": {"vquick": "[deadpan] Pět sekund. Rekord. [sighs] Taky bych odešel, kdybych měl nohy.", "vend": "[deadpan] Až do konce? [sighs] Jsi v pořádku?", "vpart": "[sighs] Aspoň kousek. [deadpan] I to se počítá.", "vmany": "[deadpan] Další? Ty asi nemáš práci. [sighs] Oni ano, vidíš.", "scroll": "[sighs] Pomaleji. [deadpan] Ty pixely se motají.", "contact": "[deadpan] Kontakt? [sighs] Konečně někdo rozumný.", "mail": "[deadpan] Napiš, že tě posílá robot. [sighs] Nepomůže to, ale aspoň se zasmějí.", "about": "[sighs] Chceš o nich vědět víc? [deadpan] Na mě se nikdo neptá.", "back": "[deadpan] Zpátky ke mně? [sighs] To se nestává.", "tab": "[deadpan] Kde jsi byl? [sighs] Já tu celou dobu hlídal.", "poke": "[deadpan] Nešťouchej do mě. [sighs] Mám citlivé pixely.", "game": "[deadpan] Hra? Prosím. [sighs] Prohraješ. Jako všichni."}, "en": {"vquick": "[deadpan] Five seconds. A record. [sighs] I'd leave too, if I had legs.", "vend": "[deadpan] All the way to the end? [sighs] Are you okay?", "vpart": "[sighs] At least a bit. [deadpan] That counts too.", "vmany": "[deadpan] Another one? You clearly don't have a job. [sighs] They do, see.", "scroll": "[sighs] Slower. [deadpan] The pixels are getting dizzy.", "contact": "[deadpan] Contact? [sighs] Finally, someone sensible.", "mail": "[deadpan] Tell them a robot sent you. [sighs] It won't help, but they'll laugh.", "about": "[sighs] Want to know more about them? [deadpan] Nobody ever asks about me.", "back": "[deadpan] Back to me? [sighs] That never happens.", "tab": "[deadpan] Where were you? [sighs] I was guarding the whole time.", "poke": "[deadpan] Stop poking me. [sighs] My pixels are sensitive.", "game": "[deadpan] A game? Go ahead. [sighs] You'll lose. Like everyone."}};
+  const LANGSW = { sk: '[deadpan] Iný jazyk... [sighs] rovnaká depresia. Čo chceš?', cs: '[deadpan] Jiný jazyk... [sighs] stejná deprese. Co chceš?', en: '[deadpan] Different language... [sighs] same depression. What do you want?' };
+  const EVT = {
+    scroll: 'scrolled the page very fast (idea: slow down, the pixels are getting dizzy)',
+    contact: 'opened CONTACT (idea: finally someone sensible)',
+    mail: 'clicked the email address (idea: tell them a robot sent you; it will not help, but they will laugh)',
+    about: 'opened ABOUT to read about Matúš and Max (idea: nobody ever asks about you)',
+    back: 'came back from the videos to the home page, to you (idea: back to you? that never happens)',
+    tab: 'came back from another browser tab after a while (idea: where were you? you were guarding the whole time)',
+    poke: 'clicked on you, the robot, several times in a row (idea: stop poking you, your pixels are sensitive)'
+  };
+  let active = false, videoOn = false, sleepKind = 'idle', wakeCounted = false, lastLang = '', selfOpenAt = 0, lastReact = 0, hiddenAt = 0, pausedSleep = false, pokes = 0, pokeTimer = 0;
+  function playLine(kind, done) {
+    const lines = EV[talkLang] || EV.en; let finished = false;
+    const fin = () => { if (finished) return; finished = true; nudgeBusy = false; nudgeSrc = null; try { if (sleeping && vadObj) vadObj.start(); } catch (e) {} if (sleeping) setTimeout(() => { if (sleeping && !nudgeBusy) say(zzz()); }, 3500); if (done) done(); };
+    (async () => {
+      nudgeBusy = true; try { vadObj && vadObj.pause(); } catch (e) {}
+      if (!ctx) buildAudio(); await ctx.resume();
+      const ab = await ctx.decodeAudioData(await fetch('assets/robot/ev/' + talkLang + '_' + kind + '.mp3').then(r => r.arrayBuffer()));
+      say(lines[kind]); tired(1100);
+      const src = ctx.createBufferSource(); src.buffer = ab; src.connect(inN); nudgeSrc = src;
+      src.onended = () => setTimeout(fin, 300); src.start();
+    })().catch(fin);
+  }
+  // jedna veta k tomu, čo návštevník spravil: živý robot ju povie vlastnými slovami, spiaci robot nahratou vetou
+  function react(kind) {
+    if (!active || closed || videoOn) return;
+    const now = Date.now(); if (now - lastReact < 30000) return;   // najviac raz za 30 s
+    if (ws && ws.readyState === 1 && !sleeping) {
+      const talking = ctx && nextT - ctx.currentTime > 0.05;
+      if (talking || pagePending || now - lastUser < 4000 || now - lastAudio < 2500) return;
+      lastReact = now; ws.send(JSON.stringify({ type: 'user_message', text: 'EVENT: The visitor ' + EVT[kind] + '.' })); return;
+    }
+    if (sleeping && !nudgeBusy && EV.en[kind]) { lastReact = now; playLine(kind); }
+  }
+  // hra: robot povie vetu a až potom odíde na hru
+  function goGame() {
+    if (!active || closed) { goTo('game'); return; }
+    if (ws && ws.readyState < 2) { quiet = true; end(); }
+    stopListening(); sleeping = false; let gone = false; const go = () => { if (!gone) { gone = true; goTo('game'); } };
+    playLine('game', go); setTimeout(go, 6000);
+  }
+  // videá: počas prehrávania robot mlčí a nepočúva; po skončení sa ozve a počúva ďalej
+  let vidEl = null, vidStart = 0, vidCount = 0, vidWatch = 0;
+  const videoDone = ended => {
+    if (!videoOn) return; videoOn = false; clearInterval(vidWatch);
+    const secs = (Date.now() - vidStart) / 1000;
+    const kind = secs < 5 ? 'vquick' : vidCount >= 3 ? 'vmany' : ended ? 'vend' : 'vpart';
+    sleeping = false; goSleep('video'); lastReact = Date.now(); playLine(kind);
+  };
+  document.addEventListener('play', e => {
+    const v = e.target; if (!(v instanceof HTMLVideoElement) || !active || closed || videoOn) return;
+    videoOn = true; vidEl = v; vidStart = Date.now(); vidCount++;
+    if (ws && ws.readyState < 2 && !sleeping) { stopPlayback(); quiet = true; end(); }
+    if (sleeping) { stopListening(); }
+    sleeping = true; sleepKind = 'video';   // počas videa: ticho, bez mikrofónu, bez viet
+    clearInterval(vidWatch); vidWatch = setInterval(() => { if (!vidEl.isConnected || !vidEl.getAttribute('src') && !vidEl.currentSrc) videoDone(false); }, 500);
+  }, true);
+  document.addEventListener('ended', e => { if (e.target === vidEl) videoDone(true); }, true);
+  // rýchle scrollovanie
+  let scrollLog = [], scrollPos = new WeakMap();
+  document.addEventListener('scroll', e => {
+    const el = e.target === document ? document.scrollingElement : e.target; if (!el) return;
+    const y = el.scrollTop, prev = scrollPos.get(el); scrollPos.set(el, y); if (prev === undefined) return;
+    const now = performance.now(); scrollLog.push([now, Math.abs(y - prev)]); scrollLog = scrollLog.filter(x => now - x[0] < 1000);
+    if (scrollLog.reduce((a, x) => a + x[1], 0) > innerHeight * 3) { scrollLog = []; react('scroll'); }
+  }, { capture: true, passive: true });
+  // časti webu
+  let lastSection = '';
+  addEventListener('sectionopened', () => {
+    const h = (document.querySelector('.panel-nav a[aria-current="page"]') || {}).hash || '';
+    lastSection = h; if (Date.now() - selfOpenAt < 2500) return;
+    if (h === '#contact') react('contact'); else if (h === '#about') react('about');
+  });
+  document.querySelector('#content-dialog')?.addEventListener('close', () => { if (lastSection === '#portfolio') setTimeout(() => react('back'), 500); lastSection = ''; });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href^="mailto:"]')) react('mail'); }, true);
+
+  function wake(audio) { if (!sleeping || videoOn) return; wakeCounted = sleepKind === 'idle'; if (wakeCounted) wakes++; stopListening(); sleeping = false; eyesSleep(false); start(true, audio instanceof Float32Array ? audio : null); }
+  function stopSleep() { if (!sleeping) return; stopListening(); sleeping = false; active = false; eyesSleep(false); $t.replaceChildren(); $go.hidden = false; $lang.hidden = false; $go.disabled = false; if (!closed) { $x.hidden = true; place(); } }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); if (sleeping && !videoOn) { stopListening(); sleeping = false; pausedSleep = true; } return; }
+    const away = hiddenAt && Date.now() - hiddenAt > 8000; hiddenAt = 0;
+    if (pausedSleep) { pausedSleep = false; goSleep(); }
+    if (away) setTimeout(() => react('tab'), 600);
+  });
 
   async function start(isWake, heard) {
-    isWake = isWake === true;
+    isWake = isWake === true; active = true; const langSw = !isWake && !heard && lastLang && lastLang !== talkLang; lastLang = talkLang;
     pagePending = null; muteRest = false; linkPage = null;
     $go.disabled = true; status(T.conn);
     if (!ctx) buildAudio(); await ctx.resume();
@@ -388,19 +475,19 @@
     catch (e) { status(''); say(T.mic); $go.disabled = false; return; }
     ws = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + AGENT);
     ws.onopen = () => {
-      ws.send(JSON.stringify({ type: 'conversation_initiation_client_data', conversation_config_override: { agent: { language: talkLang, first_message: heard ? '' : isWake ? WAKE[talkLang] : FIRST[talkLang] }, tts: { stability: 0.6, speed: 0.75 } } }));
+      ws.send(JSON.stringify({ type: 'conversation_initiation_client_data', conversation_config_override: { agent: { language: talkLang, first_message: heard ? '' : isWake ? WAKE[talkLang] : langSw ? LANGSW[talkLang] : FIRST[talkLang] }, tts: { stability: 0.6, speed: 0.75 } } }));
       micCtx = new AudioContext({ sampleRate: 16000 });
       const src = micCtx.createMediaStreamSource(mic); proc = micCtx.createScriptProcessor(4096, 1, 1);
       proc.onaudioprocess = e => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(e.inputBuffer.getChannelData(0)) })); };
       src.connect(proc); proc.connect(micCtx.destination);
-      $go.hidden = true; $lang.hidden = true; $end.hidden = false; status(T.live); offerFirst = !isWake; lastUser = Date.now(); sleepAsked = 0; clearInterval(idleTimer); idleTimer = setInterval(idleCheck, 2000);
+      $go.hidden = true; $lang.hidden = true; $end.hidden = false; status(T.live); offerFirst = !isWake && !langSw; lastUser = Date.now(); sleepAsked = 0; clearInterval(idleTimer); idleTimer = setInterval(idleCheck, 2000);
       hardStop = setTimeout(end, 605000);
       wrapUp = setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: Only 40 seconds of battery left. Say your one final farewell now, in the visitor\'s language.' })); }, 555000);
     };
     ws.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       switch (m.type) {
-        case 'conversation_initiation_metadata': { if (heard) { const h = heard; heard = null; for (let i = 0; i < h.length; i += 4096) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(h.subarray(i, i + 4096)) })); const t0 = Date.now(); setTimeout(() => { if (lastUser < t0 && ws && ws.readyState === 1 && !sleeping) { wakes = Math.max(0, wakes - 1); falseWakes++; if (falseWakes >= 3) { quiet = true; end(); $t.replaceChildren(); place(); } else goSleep(); } }, 9000); }   // ak to nebola reč (žiadne slová), potichu späť do spánku   // prvé slová návštevníka zo spánku
+        case 'conversation_initiation_metadata': { if (heard) { const h = heard; heard = null; for (let i = 0; i < h.length; i += 4096) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(h.subarray(i, i + 4096)) })); const t0 = Date.now(); setTimeout(() => { if (lastUser < t0 && ws && ws.readyState === 1 && !sleeping) { if (wakeCounted) wakes = Math.max(0, wakes - 1); falseWakes++; if (falseWakes >= 3) { quiet = true; end(); $t.replaceChildren(); place(); } else goSleep(); } }, 9000); }   // ak to nebola reč (žiadne slová), potichu späť do spánku   // prvé slová návštevníka zo spánku
           const f = (m.conversation_initiation_metadata_event || {}).agent_output_audio_format || 'pcm_16000'; const r = parseInt(String(f).split('_')[1], 10); if (r) outRate = r; break; }
         case 'audio': if (muteRest) break; if (m.audio_event && m.audio_event.audio_base_64) { lastAudio = Date.now(); playChunk(m.audio_event.audio_base_64); } break;
         case 'client_tool_call': { const c = m.client_tool_call || {}; if (c.tool_name === 'open_page') openPage((c.parameters || {}).page); else if (c.tool_name === 'show_link') showLink((c.parameters || {}).page); else if (c.tool_name === 'end_conversation') { if (Date.now() - lastUser > 20000) { sleepAsked = Math.max(1, lastAudio - 1); } else openPage('close'); } break; }
@@ -411,7 +498,7 @@
       }
     };
     ws.onerror = () => { say(T.err); };
-    ws.onclose = () => { if (quiet) { quiet = false; cleanup(); if (sleeping) { sleepUI(); return; } $t.replaceChildren(); if (!closed) place(); status(''); return; } setTimeout(() => { cleanup(); say(T.bye); status(''); }, Math.max(0, (nextT - (ctx ? ctx.currentTime : 0)) * 1000)); };
+    ws.onclose = () => { if (quiet) { quiet = false; cleanup(); if (sleeping) { sleepUI(); return; } $t.replaceChildren(); if (!closed) place(); status(''); return; } active = false; setTimeout(() => { cleanup(); say(T.bye); status(''); }, Math.max(0, (nextT - (ctx ? ctx.currentTime : 0)) * 1000)); };
   }
   function cleanup() {
     clearTimeout(hardStop); clearTimeout(wrapUp); clearInterval(idleTimer); linkPage = null;
@@ -447,8 +534,8 @@
     };
     tick();
   };
-  $x.addEventListener('click', e => { e.stopPropagation(); closed = true; if (sleeping) { stopListening(); sleeping = false; eyesSleep(false); } if (ws && ws.readyState < 2) { quiet = true; end(); } else cleanup(); burst(); });
-  $end.addEventListener('click', e => { e.stopPropagation(); end(); });
+  $x.addEventListener('click', e => { e.stopPropagation(); closed = true; active = false; if (sleeping) { stopListening(); sleeping = false; eyesSleep(false); } if (ws && ws.readyState < 2) { quiet = true; end(); } else cleanup(); burst(); });
+  $end.addEventListener('click', e => { e.stopPropagation(); active = false; end(); });
   $mic.addEventListener('click', e => { e.stopPropagation(); stopSleep(); });
   bubble.addEventListener('click', e => { if (!sleeping || !touchOnly() || e.target.closest('.rb-x')) return; e.stopPropagation(); if (wakes < MAX_WAKES) wake(); else stopSleep(); });
   addEventListener('pagehide', () => { stopListening(); end(); });
@@ -462,7 +549,11 @@
     if (!art.contains(e.target)) return;
     e.stopPropagation(); e.preventDefault();
     art.classList.remove('is-pointer-over');
-    document.querySelector('nav a[href="#portfolio"]')?.click();
+    const openWork = () => document.querySelector('nav a[href="#portfolio"]')?.click();
+    if (!active || closed) { openWork(); return; }
+    // počas rozhovoru: jeden klik = WORK, viac klikov rýchlo za sebou = robot sa ozve (Matúš, 13. 12. 2026)
+    pokes++; clearTimeout(pokeTimer);
+    pokeTimer = setTimeout(() => { const n = pokes; pokes = 0; if (n >= 2) react('poke'); else openWork(); }, 380);
   }, true);
   draw();
 })();
