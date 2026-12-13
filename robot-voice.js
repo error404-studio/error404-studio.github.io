@@ -93,10 +93,11 @@
   .robot-bubble .rb-lang button:hover,.robot-bubble .rb-lang button:focus-visible{color:${RED}}
   .robot-bubble .rb-x{position:absolute;top:10px;right:12px;width:28px;height:28px;padding:5px;display:block}
   .robot-bubble .rb-x[hidden]{display:none}
-  .robot-bubble .rb-mic{position:absolute;top:10px;left:12px;width:28px;height:28px;padding:5px;display:block;background:none;border:0;cursor:pointer}
+  .robot-bubble .rb-mic{position:absolute;bottom:14px;left:0;right:0;margin:0 auto;width:max-content;display:flex;align-items:center;gap:7px;padding:3px 4px;background:none;border:0;cursor:pointer;font:9px/1 Silkscreen,monospace;letter-spacing:.06em;color:#f4f0e8}   /* nápis „počúvam, môžeš niečo povedať“ (Matúš, 13. 12. 2026) */
+  .robot-bubble:has(.rb-mic:not([hidden])) p.rb-text{padding-bottom:22px}
   .robot-bubble .rb-mic[hidden]{display:none}
-  .robot-bubble .rb-mic svg{display:block;width:14px;height:18px;fill:${RED};animation:rbmic 1.6s steps(2) infinite}
-  .robot-bubble .rb-mic:hover svg{fill:#fff}
+  .robot-bubble .rb-mic .rb-dot{display:block;width:7px;height:7px;background:${RED};animation:rbmic 1.6s steps(2) infinite}
+  .robot-bubble .rb-mic:hover{color:${RED}}
   @keyframes rbmic{50%{opacity:.35}}
   .robot-bubble .rb-x svg{display:block;width:18px;height:18px;fill:${RED}}
   .robot-bubble .rb-x:hover svg,.robot-bubble .rb-x:focus-visible svg{fill:#fff}
@@ -117,7 +118,7 @@
   bubble.className = 'robot-bubble';
   bubble.setAttribute('role', 'dialog');
   bubble.setAttribute('aria-label', 'ERROR 404 robot');
-  bubble.innerHTML = '<svg class="rb-shape" aria-hidden="true" shape-rendering="crispEdges"><path fill="#000" stroke="' + RED + '" stroke-width="6"/></svg><p class="rb-text"></p><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-game"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div><div class="rb-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-label="English">EN</button><button type="button" data-l="cs" aria-label="Čeština">CZ</button><button type="button" data-l="sk" aria-label="Slovenčina">SK</button></div><button type="button" class="rb-mic" aria-label="Microphone off" title="Robot spí a počúva. Klik vypne mikrofón." hidden><svg viewBox="0 0 8 10" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="2" height="1"/><rect x="2" y="1" width="4" height="4"/><rect x="1" y="4" width="1" height="2"/><rect x="6" y="4" width="1" height="2"/><rect x="2" y="6" width="4" height="1"/><rect x="3" y="7" width="2" height="2"/><rect x="2" y="9" width="4" height="1"/></svg></button><button type="button" class="rb-x" aria-label="Close" hidden><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">' + [0,1,2,3,4,5,6].map(k => '<rect x="' + k + '" y="' + k + '" width="2" height="2"/><rect x="' + (6 - k) + '" y="' + k + '" width="2" height="2"/>').join('') + '</svg></button>';
+  bubble.innerHTML = '<svg class="rb-shape" aria-hidden="true" shape-rendering="crispEdges"><path fill="#000" stroke="' + RED + '" stroke-width="6"/></svg><p class="rb-text"></p><div class="rb-row"><button type="button" class="rb-go"></button><button type="button" class="rb-game"></button><button type="button" class="rb-end" hidden></button><span class="rb-st" aria-live="polite"></span></div><div class="rb-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-label="English">EN</button><button type="button" data-l="cs" aria-label="Čeština">CZ</button><button type="button" data-l="sk" aria-label="Slovenčina">SK</button></div><button type="button" class="rb-mic" hidden><i class="rb-dot"></i><span class="rb-ml"></span></button><button type="button" class="rb-x" aria-label="Close" hidden><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">' + [0,1,2,3,4,5,6].map(k => '<rect x="' + k + '" y="' + k + '" width="2" height="2"/><rect x="' + (6 - k) + '" y="' + k + '" width="2" height="2"/>').join('') + '</svg></button>';
   main.append(bubble);
   const $t = bubble.querySelector('.rb-text'), $go = bubble.querySelector('.rb-go'), $end = bubble.querySelector('.rb-end'), $st = bubble.querySelector('.rb-st');
   const $game = bubble.querySelector('.rb-game'), $lang = bubble.querySelector('.rb-lang'), $x = bubble.querySelector('.rb-x'), $mic = bubble.querySelector('.rb-mic');
@@ -311,7 +312,8 @@
   const touchOnly = () => mobile() || matchMedia('(pointer: coarse)').matches;   // mobil: spánok bez mikrofónu, zobudí ho ťuknutie (Matúš, 13. 12. 2026)
   const zzz = () => touchOnly() ? ({ sk: 'Zzz… ťukni na mňa', cs: 'Zzz… ťukni na mě', en: 'Zzz… tap me' }[talkLang] || 'Zzz… tap me') : 'Zzz…';
   const MAX_WAKES = 3; let falseWakes = 0, wakes = 0, vadObj = null, vadLoad = null;
-  const sleepUI = () => { $go.hidden = true; $lang.hidden = true; $x.hidden = false; $mic.hidden = touchOnly(); linkPage = null; say(zzz()); status(''); eyesSleep(true); };
+  const MICL = { sk: ['POČÚVAM, MÔŽEŠ NIEČO POVEDAŤ', 'Robot spí, ale počúva. Keď niečo povieš, zobudí sa. Klik vypne mikrofón.'], cs: ['POSLOUCHÁM, MŮŽEŠ NĚCO ŘÍCT', 'Robot spí, ale poslouchá. Když něco řekneš, probudí se. Klik vypne mikrofon.'], en: ["I'M LISTENING, SAY SOMETHING", 'The robot is asleep but listening. Say something to wake it. Click to turn the microphone off.'] };
+  const sleepUI = () => { const ml = MICL[talkLang] || MICL.en; $mic.querySelector('.rb-ml').textContent = ml[0]; $mic.title = ml[1]; $mic.setAttribute('aria-label', ml[1]); $go.hidden = true; $lang.hidden = true; $x.hidden = false; $mic.hidden = touchOnly(); linkPage = null; say(zzz()); status(''); eyesSleep(true); };
   function stopListening() {
     clearInterval(vadTimer); clearTimeout(nudgeTimer); vadTimer = 0; nudgeTimer = 0; nudgeBusy = false;
     try { nudgeSrc && nudgeSrc.stop(); } catch (e) {} nudgeSrc = null;
