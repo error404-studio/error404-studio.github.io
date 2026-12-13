@@ -265,7 +265,7 @@
   const stopPlayback = () => { playing.forEach(s => { try { s.stop(); } catch (e) {} }); playing = []; nextT = 0; };
   // e-mail v texte vždy ako výrazný odkaz (aj keď ho robot vysloví slovami)
   const MAIL = 'hello@error404creative.com';
-  const mailRe = /hello\s*(?:@|zavin[áa]č|zavinac|\(?at\)?)\s*error\s*404\s*creative\s*(?:\.|bodka|tečka|tecka|dot)\s*com/gi;
+  const mailRe = /hello\s*(?:@|zavin[áa][čc]|\(?at\)?)\s*error[\s-]*(?:404|[šs]tyri\s*sto\s*[šs]tyri|[čc]ty[řr]i\s*sta\s*[čc]ty[řr]i|four[\s-]*(?:oh|o|zero)[\s-]*four)[\s-]*creative\s*(?:\.|bodka|tečka|tecka|dot)\s*com/gi;   // e-mail aj vyslovený slovami (Matúš, 13. 12. 2026)
   let linkPage = null, offerFirst = false, closed = false;   // robot práve ponúka časť webu: v bubline je len veľký odkaz (Matúš, 12. 12. 2026)
   // v bubline sa nezobrazuje prepis toho, čo robot hovorí; len veľké odkazy (WORK/CONTACT/ABOUT/PLAY GAME), e-mail a stavové nápisy (Matúš, 13. 12. 2026)
   const say = (txt, ui) => {
