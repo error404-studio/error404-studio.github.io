@@ -208,7 +208,7 @@
     bubble.style.top = top + 'px';
   };
   addEventListener('resize', place);
-  const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { if (closed) return; assembleBub(); }, 900); } }, 200);
+  const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { if (closed || active) return; assembleBub(); }, 900); } }, 200);
 
   /* ---------- žmurkanie ---------- */
   let tiredUntil = 0;
@@ -489,7 +489,8 @@
     pagePending = null; muteRest = false; linkPage = null; zOn(false);
     $go.disabled = true; status(T.conn);
     // bublina sa poskladá z pixelov, kým sa robot pripojí (Matúš, 13. 12. 2026)
-    { const was = bubble.classList.contains('show') && !bubble.classList.contains('rb-gone'); const build = () => { $t.replaceChildren(); $go.hidden = true; $lang.hidden = true; $x.hidden = false; $eq.hidden = false; bubble.classList.remove('rb-spk'); bubble.classList.add('rb-solo'); queuedLink = null; assembleBub(); }; if (was) dissolveBub(build); else build(); }
+    { const was = false; fxCancel(); const build = () => {   // pri štarte len poskladanie, bez rozpadu TALK TO ME; rozbehnutú animáciu ukončí hneď (Matúš, 13. 12. 2026: zasekávalo sa)
+       $t.replaceChildren(); $go.hidden = true; $lang.hidden = true; $x.hidden = false; $eq.hidden = false; bubble.classList.remove('rb-spk'); bubble.classList.add('rb-solo'); queuedLink = null; assembleBub(); }; if (was) dissolveBub(build); else build(); }
     if (!ctx) buildAudio(); await ctx.resume();
     // pred oknom prehliadača: veta robota v našej bubline (ak mikrofón ešte nie je povolený)
     let granted = false;
@@ -560,7 +561,10 @@
   };
   /* ---------- bublina z pixelov: rozpad a ten istý pohyb pustený odzadu (Matúš, 13. 12. 2026) ---------- */
   const fx = document.createElement('canvas'); fx.className = 'rb-fx'; main.append(fx); const fg = fx.getContext('2d');
-  let fxRaf = 0, fxBusy = false;
+  let fxRaf = 0, fxBusy = false; const fxQ = [];   // animácie bubliny idú po sebe, nikdy cez seba (inak sa zasekne)
+  const fxDo = fn => { if (fxBusy) fxQ.push(fn); else fn(); };
+  const fxNext = () => { const n = fxQ.shift(); if (n) n(); };
+  const fxCancel = () => { cancelAnimationFrame(fxRaf); fxQ.length = 0; fxBusy = false; try { fg.clearRect(0, 0, fx.width, fx.height); } catch (e) {} };
   const pxSample = () => {
     shape(); const bw = bubble.offsetWidth, bh = bubble.offsetHeight, o = 3, c = document.createElement('canvas'); c.width = bw + 6; c.height = bh + 30;
     const g = c.getContext('2d'), d0 = bubble.querySelector('.rb-shape path').getAttribute('d');
@@ -582,18 +586,20 @@
     fxBusy = true; const t0 = performance.now();
     const f = now => { const e = now - t0, t = back ? DUR - e : e; fg.clearRect(0, 0, m.width, m.height);
       P.forEach(p => { const k = t - p.d; if (k < 0) dot(p.tx, p.ty, p.c, 1); else dot(p.tx + p.vx * k, p.ty + p.vy * k + 0.00012 * k * k, p.c, 1 - k / 650); });
-      if (e < DUR) fxRaf = requestAnimationFrame(f); else { fg.clearRect(0, 0, m.width, m.height); fxBusy = false; done && done(); } };
+      if (e < DUR) fxRaf = requestAnimationFrame(f); else { fg.clearRect(0, 0, m.width, m.height); fxBusy = false; done && done(); if (!fxBusy) fxNext(); } };
     fxRaf = requestAnimationFrame(f);
   };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function dissolveBub(done) {
-    if (!bubble.classList.contains('show') || bubble.classList.contains('rb-gone')) { done && done(); return; }
-    if (reduced) { bubble.classList.add('rb-gone'); done && done(); return; }
+  function dissolveBub(done) { fxDo(() => dissolveNow(done)); }
+  function assembleBub(done) { fxDo(() => assembleNow(done)); }
+  function dissolveNow(done) {
+    if (!bubble.classList.contains('show') || bubble.classList.contains('rb-gone')) { done && done(); if (!fxBusy) fxNext(); return; }
+    if (reduced) { bubble.classList.add('rb-gone'); done && done(); if (!fxBusy) fxNext(); return; }
     const P = pxSample(); bubble.classList.add('rb-gone'); pxRun(false, P, done);
   }
-  function assembleBub(done) {
+  function assembleNow(done) {
     place(); bubble.style.visibility = ''; bubble.classList.add('show', 'rb-gone');
-    if (reduced) { bubble.classList.remove('rb-gone'); done && done(); return; }
+    if (reduced) { bubble.classList.remove('rb-gone'); done && done(); if (!fxBusy) fxNext(); return; }
     const P = pxSample(); pxRun(true, P, () => { bubble.classList.remove('rb-gone'); place(); done && done(); });
   }
   /* ---------- Zzz: tri červené Z od najmenšieho po najväčšie, dookola, bez nápisu (Matúš, 13. 12. 2026) ---------- */
