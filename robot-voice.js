@@ -110,6 +110,7 @@
   .robot-bubble p.rb-text.rb-zzz{font:28px/1.3 Silkscreen,monospace;letter-spacing:-.02em;text-align:center;padding:0;-webkit-line-clamp:unset}
   @media(min-width:761px){.robot-bubble p.rb-text.rb-zzz{margin:0;min-height:0;padding:6px 0 4px}}
   @media(max-width:760px){.robot-bubble p.rb-text.rb-zzz{font-size:20px;overflow:visible;display:block}}
+  .robot-bubble .rb-mailbig{font:15px/1.3 Silkscreen,monospace;letter-spacing:.02em}
   .robot-bubble .rb-st{color:var(--muted);font-size:9px}`;
   document.head.append(css);
 
@@ -254,7 +255,9 @@
   const MAIL = 'hello@error404creative.com';
   const mailRe = /hello\s*(?:@|zavin[áa]č|zavinac|\(?at\)?)\s*error\s*404\s*creative\s*(?:\.|bodka|tečka|tecka|dot)\s*com/gi;
   let linkPage = null, offerFirst = false, closed = false;   // robot práve ponúka časť webu: v bubline je len veľký odkaz (Matúš, 12. 12. 2026)
-  const say = txt => {
+  // v bubline sa nezobrazuje prepis toho, čo robot hovorí; len veľké odkazy (WORK/CONTACT/ABOUT/PLAY GAME), e-mail a stavové nápisy (Matúš, 13. 12. 2026)
+  const say = (txt, ui) => {
+    if (!ui) { if (!mailRe.test(txt) && !txt.includes(MAIL)) return; mailRe.lastIndex = 0; linkPage = null; $t.classList.remove('rb-zzz'); const a = document.createElement('a'); a.href = 'mailto:' + MAIL; a.textContent = MAIL; a.className = 'rb-mail rb-mailbig'; a.addEventListener('click', e => e.stopPropagation()); $t.replaceChildren(a); place(); return; }
     if (linkPage) return;
     let clean = txt.replace(/\[[^\]]*\]\s*/g, '').replace(mailRe, MAIL).replace(/\b(error)\s+(štyristoštyri|štyri\s*sto\s*štyri|čtyři\s*sta\s*čtyři|čtyřistačtyři|four[- ]oh[- ]four|four\s+hundred\s+(and\s+)?four)\b/gi, 'ERROR 404').trim();   // v bubline vždy ERROR 404 (Matúš, 13. 12. 2026)
     $t.classList.toggle('rb-zzz', clean.startsWith('Zzz'));   // Zzz veľkým písmom (Matúš, 13. 12. 2026)
@@ -313,7 +316,7 @@
   const zzz = () => touchOnly() ? ({ sk: 'Zzz… klikni na mňa', cs: 'Zzz… klikni na mě', en: 'Zzz… tap me' }[talkLang] || 'Zzz… tap me') : 'Zzz…';
   const MAX_WAKES = 3; let falseWakes = 0, wakes = 0, vadObj = null, vadLoad = null;
   const MICL = { sk: ['POČÚVAM, SOM JEDNO UCHO', 'Robot spí, ale počúva. Keď niečo povieš, zobudí sa. Klik vypne mikrofón.'], cs: ['POSLOUCHÁM, JSEM SAMÉ UCHO', 'Robot spí, ale poslouchá. Když něco řekneš, probudí se. Klik vypne mikrofon.'], en: ["LISTENING. I'M ALL EARS", 'The robot is asleep but listening. Say something to wake it. Click to turn the microphone off.'] };
-  const sleepUI = () => { const ml = MICL[talkLang] || MICL.en; $mic.querySelector('.rb-ml').textContent = ml[0]; $go.hidden = true; $lang.hidden = true; $x.hidden = false; $mic.hidden = touchOnly(); linkPage = null; say(zzz()); status(''); eyesSleep(true); };
+  const sleepUI = () => { const ml = MICL[talkLang] || MICL.en; $mic.querySelector('.rb-ml').textContent = ml[0]; $go.hidden = true; $lang.hidden = true; $x.hidden = false; $mic.hidden = touchOnly(); linkPage = null; say(zzz(), true); status(''); eyesSleep(true); };
   function stopListening() {
     clearInterval(vadTimer); clearTimeout(nudgeTimer); vadTimer = 0; nudgeTimer = 0; nudgeBusy = false;
     try { nudgeSrc && nudgeSrc.stop(); } catch (e) {} nudgeSrc = null;
@@ -364,7 +367,7 @@
     if (!sleeping) return;
     if (!nudgeOrder.length) nudgeOrder = (touchOnly() ? [1, 2, 3] : [0, 1, 2, 3, 4, 5]).sort(() => Math.random() - 0.5);   // na mobile len vety bez „stačí povedať“ (Matúš, 13. 12. 2026)
     const i = nudgeOrder.pop(), lines = NUDGE[talkLang] || NUDGE.en; nudgesTotal++;
-    const next = () => { nudgeBusy = false; if (!sleeping) return; try { vadObj && vadObj.start(); } catch (e) {} say(zzz()); nudgeTimer = nudgesTotal < NUDGE_MAX ? setTimeout(nudge, 60000 + Math.random() * 30000) : setTimeout(stopSleep, SLEEP_END); };
+    const next = () => { nudgeBusy = false; if (!sleeping) return; try { vadObj && vadObj.start(); } catch (e) {} say(zzz(), true); nudgeTimer = nudgesTotal < NUDGE_MAX ? setTimeout(nudge, 60000 + Math.random() * 30000) : setTimeout(stopSleep, SLEEP_END); };
     try {
       nudgeBusy = true; try { vadObj && vadObj.pause(); } catch (e) {} await ctx.resume();
       const data = await fetch('assets/robot/nudge/' + talkLang + '_' + (i + 1) + '.mp3').then(r => r.arrayBuffer());
@@ -392,7 +395,7 @@
   let active = false, videoOn = false, sleepKind = 'idle', wakeCounted = false, lastLang = '', selfOpenAt = 0, lastReact = 0, hiddenAt = 0, pausedSleep = false, pokes = 0, pokeTimer = 0;
   function playLine(kind, done) {
     const lines = EV[talkLang] || EV.en; let finished = false;
-    const fin = () => { if (finished) return; finished = true; nudgeBusy = false; nudgeSrc = null; try { if (sleeping && vadObj) vadObj.start(); } catch (e) {} if (sleeping) setTimeout(() => { if (sleeping && !nudgeBusy) say(zzz()); }, 3500); if (done) done(); };
+    const fin = () => { if (finished) return; finished = true; nudgeBusy = false; nudgeSrc = null; try { if (sleeping && vadObj) vadObj.start(); } catch (e) {} if (sleeping) setTimeout(() => { if (sleeping && !nudgeBusy) say(zzz(), true); }, 3500); if (done) done(); };
     (async () => {
       nudgeBusy = true; try { vadObj && vadObj.pause(); } catch (e) {}
       if (!ctx) buildAudio(); await ctx.resume();
@@ -472,9 +475,9 @@
     // pred oknom prehliadača: veta robota v našej bubline (ak mikrofón ešte nie je povolený)
     let granted = false;
     try { granted = (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; } catch (e) {}
-    if (!granted) { say(T.pre); await new Promise(r => setTimeout(r, 900)); }
+    if (!granted) { say(T.pre, true); await new Promise(r => setTimeout(r, 900)); }
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { status(''); say(T.mic); $go.disabled = false; return; }
+    catch (e) { status(''); say(T.mic, true); $go.disabled = false; return; }
     ws = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + AGENT);
     ws.onopen = () => {
       ws.send(JSON.stringify({ type: 'conversation_initiation_client_data', conversation_config_override: { agent: { language: talkLang, first_message: heard ? '' : isWake ? WAKE[talkLang] : langSw ? LANGSW[talkLang] : '' }, tts: { stability: 0.5, speed: 0.75 } } }));
@@ -499,8 +502,8 @@
         case 'ping': setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong', event_id: (m.ping_event || {}).event_id })); }, (m.ping_event || {}).ping_ms || 0); break;
       }
     };
-    ws.onerror = () => { say(T.err); };
-    ws.onclose = () => { if (quiet) { quiet = false; cleanup(); if (sleeping) { sleepUI(); return; } $t.replaceChildren(); if (!closed) place(); status(''); return; } active = false; setTimeout(() => { cleanup(); say(T.bye); status(''); }, Math.max(0, (nextT - (ctx ? ctx.currentTime : 0)) * 1000)); };
+    ws.onerror = () => { say(T.err, true); };
+    ws.onclose = () => { if (quiet) { quiet = false; cleanup(); if (sleeping) { sleepUI(); return; } $t.replaceChildren(); if (!closed) place(); status(''); return; } active = false; setTimeout(() => { cleanup(); say(T.bye, true); status(''); }, Math.max(0, (nextT - (ctx ? ctx.currentTime : 0)) * 1000)); };
   }
   function cleanup() {
     clearTimeout(hardStop); clearTimeout(wrapUp); clearInterval(idleTimer); linkPage = null;
