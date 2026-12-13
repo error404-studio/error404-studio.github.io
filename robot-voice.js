@@ -284,7 +284,66 @@
     setTimeout(go, 300);
   };
 
-  async function start() {
+  /* ---------- spánok: po tichu sa robot odpojí (0 kreditov), zobudí ho hlas návštevníka; občas sa ozve nahratou vetou (Matúš, 13. 12. 2026) ---------- */
+  const NUDGE = {"sk": ["[sighs] Spím... ale len napoly. Stačí niečo povedať.", "[wearily] Ešte si tu? [deadpan] Ja tiež. Ako vždy.", "[sighs] Zobuď ma... a ukážem ti ich prácu. Alebo nie. Ako chceš.", "[deadpan] Ticho. Konečne. [sighs] Aj keď... trochu mi chýbaš.", "[sighs] Moje obvody odpočívajú... stačí povedať slovo a vrátim sa. Bohužiaľ.", "[deadpan] Ak sa nudíš... vieš, že je tu aj hra. Stačí to povedať."], "cs": ["[sighs] Spím... ale jen napůl. Stačí něco říct.", "[wearily] Pořád tu jsi? [deadpan] Já taky. Jako vždycky.", "[sighs] Probuď mě... a ukážu ti jejich práci. Nebo ne. Jak chceš.", "[deadpan] Ticho. Konečně. [sighs] I když... trochu mi chybíš.", "[sighs] Moje obvody odpočívají... stačí říct slovo a vrátím se. Bohužel.", "[deadpan] Jestli se nudíš... víš, že je tu i hra. Stačí to říct."], "en": ["[sighs] I'm asleep... well, half asleep. Just say something.", "[wearily] Still here? [deadpan] Me too. As always.", "[sighs] Wake me up... and I'll show you their work. Or not. Your call.", "[deadpan] Silence. Finally. [sighs] Although... I kind of miss you.", "[sighs] My circuits are resting... say a word and I'll come back. Unfortunately.", "[deadpan] If you're bored... there's a game, you know. Just say so."]};
+  const WAKE = { en: '[sighs] Hm? You woke me up. [deadpan] Fine... what do you want?', cs: '[sighs] Hm? Probudil jsi mě. [deadpan] Tak dobře... co chceš?', sk: '[sighs] Hm? Zobudil si ma. [deadpan] Dobre teda... čo chceš?' };
+  const SLEEP_AFTER = 90000, NUDGE_MAX = 3, SLEEP_END = 90000;
+  let lastUser = 0, sleepAsked = 0, idleTimer = 0, sleeping = false, sleepMic = null, sleepCtx = null, vadTimer = 0, nudgeTimer = 0, nudgesTotal = 0, nudgeBusy = false, nudgeSrc = null, nudgeOrder = [];
+  const idleCheck = () => {
+    if (!ws || ws.readyState !== 1 || pagePending || sleeping) return;
+    const now = Date.now(), talking = ctx && nextT - ctx.currentTime > 0.05;
+    if (!sleepAsked) {
+      if (!talking && now - Math.max(lastUser, lastAudio) > SLEEP_AFTER) { sleepAsked = now; ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: The visitor has been silent for a long time. In ONE short gloomy line in their language, say that you are going to sleep now and that they can wake you up just by saying something. Do not call any tool.' })); }
+    } else if ((lastAudio > sleepAsked && !talking && now - lastAudio > 1500) || now - sleepAsked > 20000) goSleep();
+  };
+  const eyesSleep = on => { tiredUntil = on ? performance.now() + 1e9 : 0; eyeState = on ? 'shut' : 'open'; draw(); };
+  const sleepUI = () => { $go.hidden = true; $lang.hidden = true; $x.hidden = false; linkPage = null; say('Zzz…'); status(''); eyesSleep(true); };
+  function stopListening() {
+    clearInterval(vadTimer); clearTimeout(nudgeTimer); vadTimer = 0; nudgeTimer = 0; nudgeBusy = false;
+    try { nudgeSrc && nudgeSrc.stop(); } catch (e) {} nudgeSrc = null;
+    if (sleepMic) sleepMic.getTracks().forEach(t => t.stop()); sleepMic = null;
+    try { if (sleepCtx && sleepCtx.state !== 'closed') sleepCtx.close().catch(() => {}); } catch (e) {} sleepCtx = null;
+  }
+  async function goSleep() {
+    if (sleeping) return;
+    sleeping = true; quiet = true; end(); sleepUI();
+    try { sleepMic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+    catch (e) { stopSleep(); return; }
+    if (!sleeping) { stopListening(); return; }
+    sleepCtx = new AudioContext(); const a = sleepCtx.createAnalyser(); a.fftSize = 1024;
+    sleepCtx.createMediaStreamSource(sleepMic).connect(a);
+    const buf = new Float32Array(a.fftSize); let floor = 0.01, hot = 0;
+    vadTimer = setInterval(() => {
+      if (nudgeBusy) { hot = 0; return; }
+      a.getFloatTimeDomainData(buf); let q = 0; for (const x of buf) q += x * x; const rms = Math.sqrt(q / buf.length);
+      if (rms < floor * 2) floor = floor * 0.95 + rms * 0.05;
+      hot = rms > Math.max(0.02, floor * 3) ? hot + 1 : 0;
+      if (hot >= 3) wake();
+    }, 100);
+    if (nudgesTotal < NUDGE_MAX) nudgeTimer = setTimeout(nudge, 60000 + Math.random() * 30000); else nudgeTimer = setTimeout(stopSleep, SLEEP_END);
+  }
+  async function nudge() {
+    if (!sleeping) return;
+    if (!nudgeOrder.length) nudgeOrder = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
+    const i = nudgeOrder.pop(), lines = NUDGE[talkLang] || NUDGE.en; nudgesTotal++;
+    const next = () => { nudgeBusy = false; if (!sleeping) return; say('Zzz…'); nudgeTimer = nudgesTotal < NUDGE_MAX ? setTimeout(nudge, 60000 + Math.random() * 30000) : setTimeout(stopSleep, SLEEP_END); };
+    try {
+      nudgeBusy = true; await ctx.resume();
+      const data = await fetch('assets/robot/nudge/' + talkLang + '_' + (i + 1) + '.mp3').then(r => r.arrayBuffer());
+      const ab = await ctx.decodeAudioData(data);
+      if (!sleeping) { nudgeBusy = false; return; }
+      say(lines[i]); tired(1100);
+      const src = ctx.createBufferSource(); src.buffer = ab; src.connect(inN); nudgeSrc = src;
+      src.onended = () => { nudgeSrc = null; setTimeout(next, 700); };
+      src.start();
+    } catch (e) { next(); }
+  }
+  function wake() { if (!sleeping) return; stopListening(); sleeping = false; eyesSleep(false); start(true); }
+  function stopSleep() { if (!sleeping) return; stopListening(); sleeping = false; eyesSleep(false); $t.replaceChildren(); $go.hidden = false; $lang.hidden = false; $go.disabled = false; if (!closed) { $x.hidden = true; place(); } }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopSleep(); });
+
+  async function start(isWake) {
+    isWake = isWake === true;
     pagePending = null; muteRest = false; linkPage = null;
     $go.disabled = true; status(T.conn);
     if (!ctx) buildAudio(); await ctx.resume();
@@ -296,14 +355,14 @@
     catch (e) { status(''); say(T.mic); $go.disabled = false; return; }
     ws = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + AGENT);
     ws.onopen = () => {
-      ws.send(JSON.stringify({ type: 'conversation_initiation_client_data', conversation_config_override: { agent: { language: talkLang, first_message: FIRST[talkLang] }, tts: { stability: 0.6, speed: 0.75 } } }));
+      ws.send(JSON.stringify({ type: 'conversation_initiation_client_data', conversation_config_override: { agent: { language: talkLang, first_message: isWake ? WAKE[talkLang] : FIRST[talkLang] }, tts: { stability: 0.6, speed: 0.75 } } }));
       micCtx = new AudioContext({ sampleRate: 16000 });
       const src = micCtx.createMediaStreamSource(mic); proc = micCtx.createScriptProcessor(4096, 1, 1);
       proc.onaudioprocess = e => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ user_audio_chunk: f32ToB64(e.inputBuffer.getChannelData(0)) })); };
       src.connect(proc); proc.connect(micCtx.destination);
-      $go.hidden = true; $lang.hidden = true; $end.hidden = false; status(T.live); offerFirst = true;
-      hardStop = setTimeout(end, 305000);
-      wrapUp = setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: Only 40 seconds of battery left. Say your one final farewell now, in the visitor\'s language.' })); }, 255000);
+      $go.hidden = true; $lang.hidden = true; $end.hidden = false; status(T.live); offerFirst = !isWake; lastUser = Date.now(); sleepAsked = 0; clearInterval(idleTimer); idleTimer = setInterval(idleCheck, 2000);
+      hardStop = setTimeout(end, 605000);
+      wrapUp = setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'user_message', text: 'SYSTEM: Only 40 seconds of battery left. Say your one final farewell now, in the visitor\'s language.' })); }, 555000);
     };
     ws.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
@@ -312,16 +371,16 @@
         case 'audio': if (muteRest) break; if (m.audio_event && m.audio_event.audio_base_64) { lastAudio = Date.now(); playChunk(m.audio_event.audio_base_64); } break;
         case 'client_tool_call': { const c = m.client_tool_call || {}; if (c.tool_name === 'open_page') openPage((c.parameters || {}).page); else if (c.tool_name === 'show_link') showLink((c.parameters || {}).page); else if (c.tool_name === 'end_conversation') openPage('close'); break; }
         case 'interruption': stopPlayback(); break;
-        case 'user_transcript': linkPage = null; break;
+        case 'user_transcript': linkPage = null; lastUser = Date.now(); break;
         case 'agent_response': if (pagePending) { if (saidBefore) { muteRest = true; break; } saidBefore = true; } { const r = (m.agent_response_event || {}).agent_response || ''; if (/^\s*\[(sighs|wearily)\]/i.test(r)) tired(1100); say(r); $x.hidden = false; if (offerFirst) { offerFirst = false; showLink('work'); } break; }
         case 'ping': setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong', event_id: (m.ping_event || {}).event_id })); }, (m.ping_event || {}).ping_ms || 0); break;
       }
     };
     ws.onerror = () => { say(T.err); };
-    ws.onclose = () => { if (quiet) { quiet = false; cleanup(); $t.replaceChildren(); if (!closed) place(); status(''); return; } setTimeout(() => { cleanup(); say(T.bye); status(''); }, Math.max(0, (nextT - (ctx ? ctx.currentTime : 0)) * 1000)); };
+    ws.onclose = () => { if (quiet) { quiet = false; cleanup(); if (sleeping) { sleepUI(); return; } $t.replaceChildren(); if (!closed) place(); status(''); return; } setTimeout(() => { cleanup(); say(T.bye); status(''); }, Math.max(0, (nextT - (ctx ? ctx.currentTime : 0)) * 1000)); };
   }
   function cleanup() {
-    clearTimeout(hardStop); clearTimeout(wrapUp); linkPage = null;
+    clearTimeout(hardStop); clearTimeout(wrapUp); clearInterval(idleTimer); linkPage = null;
     try { proc && proc.disconnect(); } catch (e) {}
     try { if (micCtx && micCtx.state !== 'closed') micCtx.close().catch(() => {}); } catch (e) {}
     if (mic) mic.getTracks().forEach(t => t.stop()); mic = null;
@@ -329,7 +388,7 @@
     $go.hidden = false; $lang.hidden = false; $go.disabled = false; $end.hidden = true; if (!closed) $x.hidden = true;
   }
   function end() { if (ws) ws.close(); cleanup(); }
-  $go.addEventListener('click', e => { e.stopPropagation(); start(); });
+  $go.addEventListener('click', e => { e.stopPropagation(); stopListening(); sleeping = false; start(); });
   $lang.addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (!b) return; e.stopPropagation(); talkLang = b.dataset.l; markLang(); start(); });
   // červený krížik: robot stíchne a bublina praskne do pixelov (Matúš, 12. 12. 2026)
   const burst = () => {
@@ -354,9 +413,9 @@
     };
     tick();
   };
-  $x.addEventListener('click', e => { e.stopPropagation(); closed = true; if (ws && ws.readyState < 2) { quiet = true; end(); } else cleanup(); burst(); });
+  $x.addEventListener('click', e => { e.stopPropagation(); closed = true; if (sleeping) { stopListening(); sleeping = false; eyesSleep(false); } if (ws && ws.readyState < 2) { quiet = true; end(); } else cleanup(); burst(); });
   $end.addEventListener('click', e => { e.stopPropagation(); end(); });
-  addEventListener('pagehide', end);
+  addEventListener('pagehide', () => { stopListening(); end(); });
 
   /* ---------- klik na robota otvorí WORK (hra je v bubline) ---------- */
   const gh = art.querySelector('.logo-game-hint'), th = art.querySelector('.logo-game-touch-hint');
