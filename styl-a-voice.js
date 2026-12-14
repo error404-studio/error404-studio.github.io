@@ -336,7 +336,9 @@
   const zzz = () => touchOnly() ? ({ sk: 'Zzz… klikni na mňa', cs: 'Zzz… klikni na mě', en: 'Zzz… tap me' }[talkLang] || 'Zzz… tap me') : 'Zzz…';
   const MAX_WAKES = 3; let falseWakes = 0, wakes = 0, vadObj = null, vadLoad = null;
   const MICL = { sk: ['POČÚVAM, SOM JEDNO UCHO', 'Robot spí, ale počúva. Keď niečo povieš, zobudí sa. Klik vypne mikrofón.'], cs: ['POSLOUCHÁM, JSEM SAMÉ UCHO', 'Robot spí, ale poslouchá. Když něco řekneš, probudí se. Klik vypne mikrofon.'], en: ["LISTENING. I'M ALL EARS", 'The robot is asleep but listening. Say something to wake it. Click to turn the microphone off.'] };
-  const sleepUI = () => { bubble.classList.remove('rb-spk'); $go.hidden = true; $lang.hidden = true; $mic.hidden = true; $eq.hidden = true; linkPage = null; queuedLink = null; status(''); if (sleepKind === 'pause') { zOn(false); eyesPlay(); dissolveBub(); return; } eyesSleep(true); dissolveBub(() => { if (sleeping && !videoOn && !nudgeBusy && sleepKind !== 'pause') zOn(true); }); };   // spánok: bublina sa rozsype, nad hlavou tri Z (Matúš, 13. 12. 2026)
+  let preSample = null;
+  const sleepUI = () => { if (window.SA_PX && SA_PX() && bubble.classList.contains('show') && !bubble.classList.contains('rb-gone')) { preSample = pxSample(); bubble.classList.add('rb-gone'); }   // grafika: pixely z bubliny v pôvodnej veľkosti, bez zmenšenia pred rozpadom
+    bubble.classList.remove('rb-spk'); $go.hidden = true; $lang.hidden = true; $mic.hidden = true; $eq.hidden = true; linkPage = null; queuedLink = null; status(''); if (sleepKind === 'pause') { zOn(false); eyesPlay(); dissolveBub(); return; } eyesSleep(true); dissolveBub(() => { if (sleeping && !videoOn && !nudgeBusy && sleepKind !== 'pause') zOn(true); }); };   // spánok: bublina sa rozsype, nad hlavou tri Z (Matúš, 13. 12. 2026)
   function stopListening() {
     clearInterval(vadTimer); clearTimeout(nudgeTimer); vadTimer = 0; nudgeTimer = 0; nudgeBusy = false;
     try { nudgeSrc && nudgeSrc.stop(); } catch (e) {} nudgeSrc = null;
@@ -623,6 +625,7 @@
   function dissolveBub(done) { fxDo(() => dissolveNow(done)); }
   function assembleBub(done) { fxDo(() => assembleNow(done)); }
   function dissolveNow(done) {
+    if (preSample) { const P0 = preSample; preSample = null; if (reduced) { done && done(); if (!fxBusy) fxNext(); return; } pxRun(false, P0, done); return; }
     if (!bubble.classList.contains('show') || bubble.classList.contains('rb-gone')) { done && done(); if (!fxBusy) fxNext(); return; }
     if (reduced) { bubble.classList.add('rb-gone'); done && done(); if (!fxBusy) fxNext(); return; }
     const P = pxSample(); bubble.classList.add('rb-gone'); pxRun(false, P, done);

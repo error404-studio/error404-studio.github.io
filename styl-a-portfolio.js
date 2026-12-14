@@ -134,23 +134,30 @@ function tvAssemble(tv, svgEls, onDone){
   let tvTimer=0;
   function buildTV(gallery,lists,cards){
     const wrap=document.createElement('section');wrap.className='sa-top';
-    wrap.innerHTML='<div class="sa-copy"><h2 class="sa-h"></h2><p class="sa-sub"></p><div class="sa-ch" role="tablist"><button type="button" class="sa-btn" data-ch="0">CH1 ART</button><button type="button" class="sa-btn" data-ch="1">CH2 COMMERCIAL</button></div></div><div class="sa-tvwrap"><div class="sa-tv">'+TV_SVG+'<button type="button" class="sa-scr" aria-label="Play this film full screen"><img alt=""><canvas width="160" height="100" hidden></canvas><span class="sa-fx"></span><span class="sa-osd"></span><span class="sa-osd2"></span></button><svg class="sa-knob sa-kch" viewBox="0 0 12 12" shape-rendering="crispEdges" role="button" tabindex="0" aria-label="Switch channel">'+KNOB+'<rect x="5" y="1" width="2" height="5" fill="#ff2929"/></svg><svg class="sa-knob sa-kvol" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">'+KNOB+'<rect x="1" y="5" width="5" height="2" fill="#ff2929"/></svg></div></div>';
+    wrap.innerHTML='<div class="sa-copy"><h2 class="sa-h"></h2><p class="sa-sub"></p><div class="sa-ch" role="tablist"><button type="button" class="sa-btn" data-ch="0">CH1 ART</button><button type="button" class="sa-btn" data-ch="1">CH2 COMMERCIAL</button></div></div><div class="sa-tvwrap"><div class="sa-tv">'+TV_SVG+'<button type="button" class="sa-scr" aria-label="Play this film full screen"><img alt=""><video class="sa-tvv" muted playsinline preload="none" hidden></video><canvas width="160" height="100" hidden></canvas><span class="sa-fx"></span><span class="sa-osd"></span><span class="sa-osd2"></span></button><svg class="sa-knob sa-kch" viewBox="0 0 12 12" shape-rendering="crispEdges" role="button" tabindex="0" aria-label="Switch channel">'+KNOB+'<rect x="5" y="1" width="2" height="5" fill="#ff2929"/></svg><svg class="sa-knob sa-kvol" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">'+KNOB+'<rect x="1" y="5" width="5" height="2" fill="#ff2929"/></svg></div></div>';
     const grid=document.createElement('div');grid.className='sa-grid';
     const tv=wrap.querySelector('.sa-tv'),img=wrap.querySelector('.sa-scr img'),cv=wrap.querySelector('canvas'),g=cv.getContext('2d'),osd=wrap.querySelector('.sa-osd'),osd2=wrap.querySelector('.sa-osd2'),kch=wrap.querySelector('.sa-kch');
     let ch=0,idx=0,busy=false;
     const noise=()=>{const d=g.createImageData(160,100);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}g.putImageData(d,0,0);};
     const run=ms=>new Promise(r=>{const t0=performance.now();const f=n=>{noise();if(n-t0<ms)requestAnimationFrame(f);else r();};requestAnimationFrame(f);});
-    const show=()=>{const f=lists[ch][idx%lists[ch].length];if(!f)return;img.src=f.poster;osd2.textContent='';};
+    const tvv=wrap.querySelector('.sa-tvv');let tvHls=null;
+    const tvStop=()=>{try{tvHls?.destroy();}catch(e){}tvHls=null;tvv.pause();tvv.removeAttribute('src');tvv.load();tvv.hidden=true;};
+    // v telke hrá skutočné video (bez zvuku), nie iba obrázok
+    const tvPlay=async f=>{tvStop();if(!wrap.isConnected)return;tvv.onplaying=()=>{tvv.hidden=false;};
+      if(kind(f)!=='hls'||tvv.canPlayType('application/vnd.apple.mpegurl')){tvv.src=f.src;tvv.addEventListener('loadedmetadata',()=>{try{tvv.currentTime=Math.min(4,(tvv.duration||8)/3);}catch(e){}},{once:true});tvv.play()?.catch(()=>{});return;}
+      try{const Hls=await hlsLibrary();if(!Hls?.isSupported()||!wrap.isConnected)return;const h=new Hls({startPosition:4,maxBufferLength:8,maxMaxBufferLength:10,capLevelToPlayerSize:true});tvHls=h;h.on(Hls.Events.MANIFEST_PARSED,()=>{if(tvHls===h)tvv.play()?.catch(()=>{});});h.loadSource(f.src);h.attachMedia(tvv);}catch(e){}};
+    window.addEventListener('sectionchange',tvStop);dialog.addEventListener('close',tvStop);
+    const show=()=>{const f=lists[ch][idx%lists[ch].length];if(!f)return;img.src=f.poster;osd2.textContent='';tvPlay(f);};
     const bars=(k,n)=>{const c=['#fff','#ff2929','#000','#fff','#ff2929','#000','#fff'];c.forEach((x,i)=>{g.fillStyle=x;g.fillRect(i*160/7,0,160/7+1,72);});g.fillStyle='#000';g.fillRect(0,72,160,28);g.fillStyle='#fff';for(let i=0;i<8;i++)if((i+Math.floor(k*12))%2)g.fillRect(i*20,78,10,14);g.font='16px Silkscreen';g.fillText('CH 0'+(n+1),93,92);};
     const runBars=(ms,n)=>new Promise(r=>{const t0=performance.now();const f=t=>{const k=(t-t0)/ms;bars(Math.min(1,k),n);if(k<1)requestAnimationFrame(f);else r();};requestAnimationFrame(f);});
-    async function flick(){cv.hidden=false;img.hidden=true;if(document.body.classList.contains('sa-a')){await runBars(800,ch);await run(150);}else await run(450);cv.hidden=true;img.hidden=false;}
+    async function flick(){cv.hidden=false;img.hidden=true;tvv.style.visibility='hidden';if(document.body.classList.contains('sa-a')){await runBars(800,ch);await run(150);}else await run(450);cv.hidden=true;img.hidden=false;tvv.style.visibility='';}
     async function setCh(n,first){if(busy)return;busy=true;ch=n;idx=0;kch.style.transform='rotate('+(n?90:0)+'deg)';
       wrap.querySelectorAll('.sa-ch button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.ch===n));
       if(!first){tv.classList.add('sa-tune');setTimeout(()=>tv.classList.remove('sa-tune'),1000);await flick();}
       osd.textContent='CH'+(n+1)+' '+CH[n].name;const h=wrap.querySelector('.sa-h');h.innerHTML=CH[n].h;h.classList.toggle('sa-red',!n);wrap.querySelector('.sa-sub').textContent=CH[n].sub;
       show();grid.replaceChildren(...cards[n]);grid.classList.remove('sa-wipe');void grid.offsetWidth;grid.classList.add('sa-wipe');busy=false;
       window.dispatchEvent(new Event('textcontrolsupdated'));}
-    clearInterval(tvTimer);tvTimer=setInterval(async()=>{if(busy||!wrap.isConnected)return;busy=true;await run(140);idx++;show();busy=false;},3200);
+    clearInterval(tvTimer);tvTimer=setInterval(async()=>{if(busy||!wrap.isConnected)return;busy=true;await run(140);idx++;show();busy=false;},8000);
     wrap.querySelectorAll('.sa-ch button').forEach(b=>b.addEventListener('click',()=>setCh(+b.dataset.ch)));
     kch.addEventListener('click',()=>setCh(ch?0:1));kch.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setCh(ch?0:1);}});
     wrap.querySelector('.sa-scr').addEventListener('click',()=>{const c=cards[ch][idx%cards[ch].length];c?.querySelector('.project-play')?.click();});

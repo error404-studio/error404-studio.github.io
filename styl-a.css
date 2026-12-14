@@ -27,7 +27,7 @@ body:not(.sa-live) .work-gallery{display:block!important;max-width:1240px!import
 .sa-tune .sa-antR{animation:sa-wig .5s steps(4) 2 reverse}
 @keyframes sa-wig{25%{transform:rotate(-8deg)}50%{transform:rotate(6deg)}75%{transform:rotate(-4deg)}}
 .sa-scr{position:absolute!important;left:8.6%;top:27.4%;width:62.9%;height:59.6%;border-radius:22px/30px;overflow:hidden;background:#050505;padding:0;cursor:pointer}
-.sa-scr img,.sa-scr canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.sa-scr img,.sa-scr canvas,.sa-scr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
 .sa-fx{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 2px,transparent 2px 4px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75) 100%)}
 .sa-osd{position:absolute;left:7%;top:7%;color:#fff;font:clamp(13px,2.1vw,22px) Silkscreen,monospace;text-shadow:0 0 6px rgba(255,41,41,.9)}
 .sa-osd2{position:absolute;right:7%;bottom:7%;color:#fff;font:clamp(10px,1.3vw,13px) Silkscreen,monospace;text-shadow:0 0 6px rgba(255,41,41,.9)}
@@ -75,3 +75,5 @@ body:not(.sa-live) #back-panel{display:none!important}
 
 /* bez EVERY BIT COUNTS a jeho animácie */
 body:not(.sa-live) .hero-type,body:not(.sa-live) .slogan-hint{display:none!important}
+
+.sa-scr video{z-index:0}.sa-scr canvas{z-index:1}.sa-fx,.sa-osd,.sa-osd2{z-index:2}
