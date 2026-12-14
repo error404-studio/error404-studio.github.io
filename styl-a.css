@@ -17,7 +17,7 @@ header nav,.panel-top .panel-nav{gap:16px!important}
 .sa-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:30px;align-items:center;margin-bottom:44px}
 .sa-h{font:400 clamp(28px,4.2vw,54px)/1.35 Silkscreen,monospace;letter-spacing:.06em;margin:0 0 14px;color:#fff}
 .sa-h.sa-red{color:var(--sa-red)}
-.sa-sub{font:12px Silkscreen,monospace!important;letter-spacing:.18em;margin:0;color:#fff}
+.sa-sub{display:none!important;font:12px Silkscreen,monospace!important;letter-spacing:.18em;margin:0;color:#fff}
 .sa-ch{display:flex;gap:16px;flex-wrap:wrap;margin-top:26px}
 .sa-ch .sa-btn{font-size:16px!important;letter-spacing:.06em}
 .sa-tv{position:relative;width:100%;aspect-ratio:560/470;user-select:none}
