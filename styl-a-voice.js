@@ -589,8 +589,12 @@
     if (S > 5) {
       // biely text: drobné pixely ako pri ostatných textoch
       for (let y = 0; y < c.height; y += 3) for (let x = 0; x < c.width; x += 3) { const i = blk(x, y, 3, (r, g, b) => r > 170 && g > 170 && b > 170); if (i >= 0) add(x + 2, y + 2, i, 3); }
-      // červený okraj: pixely na šírku okraja, k tomu zopár väčších
-      for (let y = 0; y < c.height; y += 5) for (let x = 0; x < c.width; x += 5) { const i = blk(x, y, 5, (r, g, b) => r > 140 && g < 110); if (i >= 0) add(x + 2, y + 2, i, Math.random() < .3 ? 9 : 5); }
+      // červený okraj: štvorce presne široké ako okraj (6 px), kladené po jeho čiare, aby na konci nič neposkočilo
+      const nums = d0.replace(/[MLZ]/g, ' ').trim().split(/\s+/).map(Number), V = []; for (let k = 0; k + 1 < nums.length; k += 2) V.push([nums[k], nums[k + 1]]); V.push(V[0]);
+      const ri = (() => { for (let j = 0; j < d.length; j += 4) if (d[j + 3] > 200 && d[j] > 200 && d[j + 1] < 90) return j; return -1; })();
+      for (let k = 0; k + 1 < V.length; k++) { const [ax, ay] = V[k], [bx, by] = V[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 6)); for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, y = ay + (by - ay) * q / n; if (ri >= 0) add(Math.round(x) - 1, Math.round(y) - 1, ri, 6); } }
+      // červené prvky vo vnútri (podčiarknutia, pauza): drobné pixely
+      for (let y = 9; y < bh - 3; y += 4) for (let x = 9; x < bw - 3; x += 4) { const i = blk(x, y, 4, (r, g, b) => r > 140 && g < 110); if (i >= 0) add(x + 2, y + 2, i, 4); }
     } else
     for (let y = 2; y < c.height; y += S) for (let x = 2; x < c.width; x += S) { const i = (y * c.width + x) * 4; if (d[i + 3] > 60 && d[i] + d[i + 1] + d[i + 2] > 120) add(x, y, i, S); }
     return out;
@@ -598,7 +602,7 @@
   const pxRun = (back, P, done) => {
     cancelAnimationFrame(fxRaf); const m = main.getBoundingClientRect(), dpr = devicePixelRatio || 1, DUR = 1300, S = (window.SA_PX && SA_PX()) || 5;
     fx.width = m.width * dpr; fx.height = m.height * dpr; fx.style.width = m.width + 'px'; fx.style.height = m.height + 'px'; fg.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const dot = (x, y, c, a, s) => { if (a <= 0) return; s = s || S; fg.globalAlpha = Math.round(Math.min(1, a) * 4) / 4; fg.fillStyle = c; if (S <= 5) { fg.fillRect(Math.round(x / S) * S, Math.round(y / S) * S, S, S); return; } const h = s > 5 ? (s - 5) / 2 : 0; fg.fillRect(Math.round(x) - h, Math.round(y) - h, s, s); };
+    const dot = (x, y, c, a, s) => { if (a <= 0) return; s = s || S; fg.globalAlpha = Math.round(Math.min(1, a) * 4) / 4; fg.fillStyle = c; if (S <= 5) { fg.fillRect(Math.round(x / S) * S, Math.round(y / S) * S, S, S); return; } fg.fillRect(Math.round(x), Math.round(y), s, s); };
     fxBusy = true; const t0 = performance.now();
     const f = now => { const e = now - t0, t = back ? DUR - e : e; fg.clearRect(0, 0, m.width, m.height);
       if (back && S > 5) { const xf = Math.max(0, Math.min(1, (e - 1000) / 300)), xs = Math.round(xf * 5) / 5; if (xf > 0) { bubble.classList.remove('rb-gone'); bubble.style.opacity = String(xs); } P.forEach(p => { if (p.ox === undefined) { p.ox = Math.random() * m.width - p.tx; p.oy = Math.random() * m.height - p.ty; } const pr = Math.max(0, Math.min(1, (e - p.d * .5) / 800)), q = 1 - Math.pow(1 - pr, 3); dot(p.tx + p.ox * (1 - q), p.ty + p.oy * (1 - q), p.c, (.25 + .75 * q) * (1 - xs), p.s); }); }
