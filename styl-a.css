@@ -1,19 +1,19 @@
 /* SKÚŠKA štýl A na celom webe (14. 12. 2026) – len pre styl-a.html, živý web to nenačítava */
 :root{--sa-red:#ff2929}
-.control-hover-frame{display:none!important}
+body.sa-a .control-hover-frame{display:none!important}
 /* tlačidlá: plné bloky s posunutým tieňom */
-header nav a,.panel-nav a,#replay,#motion,#panel-motion,#close-panel,#back-panel,.portfolio-retry,.sa-btn{font-family:Silkscreen,monospace!important;background:#000;color:#fff!important;border:3px solid #fff!important;box-shadow:4px 4px 0 var(--sa-red);padding:10px 14px!important;line-height:1.1!important;text-decoration:none!important;transition:transform .06s steps(1),box-shadow .06s steps(1)}
-header nav a:hover,.panel-nav a:hover,#replay:hover,#motion:hover,#panel-motion:hover,#close-panel:hover,#back-panel:hover,.portfolio-retry:hover,.sa-btn:hover{border-color:var(--sa-red)!important;color:var(--sa-red)!important}
-header nav a:active,.panel-nav a:active,#replay:active,#motion:active,#panel-motion:active,#close-panel:active,#back-panel:active,.portfolio-retry:active,.sa-btn:active{transform:translate(4px,4px);box-shadow:none}
-.panel-nav a[aria-current="page"],.sa-btn[aria-pressed="true"],#motion[aria-pressed="true"],#panel-motion[aria-pressed="true"]{background:var(--sa-red)!important;border-color:var(--sa-red)!important;color:#000!important;box-shadow:4px 4px 0 #fff}
-header nav,.panel-top .panel-nav{gap:16px!important}
-#close-panel,#back-panel{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px!important}
-.home-footer{align-items:center}
-.home-footer button{margin-left:8px}
-@media(max-width:560px){header nav a,.panel-nav a{padding:8px 8px!important;font-size:11px!important;border-width:2px!important;box-shadow:3px 3px 0 var(--sa-red)}.panel-nav a[aria-current="page"]{box-shadow:3px 3px 0 #fff}header nav,.panel-top .panel-nav{gap:8px!important}}
+body.sa-a header nav a,body.sa-a .panel-nav a,body.sa-a #replay,body.sa-a #motion,body.sa-a #panel-motion,body.sa-a #close-panel,body.sa-a #back-panel,body.sa-a .portfolio-retry,body.sa-a .sa-btn{font-family:Silkscreen,monospace!important;background:#000;color:#fff!important;border:3px solid #fff!important;box-shadow:4px 4px 0 var(--sa-red);padding:10px 14px!important;line-height:1.1!important;text-decoration:none!important;transition:transform .06s steps(1),box-shadow .06s steps(1)}
+body.sa-a header nav a:hover,body.sa-a .panel-nav a:hover,body.sa-a #replay:hover,body.sa-a #motion:hover,body.sa-a #panel-motion:hover,body.sa-a #close-panel:hover,body.sa-a #back-panel:hover,body.sa-a .portfolio-retry:hover,body.sa-a .sa-btn:hover{border-color:var(--sa-red)!important;color:var(--sa-red)!important}
+body.sa-a header nav a:active,body.sa-a .panel-nav a:active,body.sa-a #replay:active,body.sa-a #motion:active,body.sa-a #panel-motion:active,body.sa-a #close-panel:active,body.sa-a #back-panel:active,body.sa-a .portfolio-retry:active,body.sa-a .sa-btn:active{transform:translate(4px,4px);box-shadow:none}
+body.sa-a .panel-nav a[aria-current="page"],body.sa-a .sa-btn[aria-pressed="true"],body.sa-a #motion[aria-pressed="true"],body.sa-a #panel-motion[aria-pressed="true"]{background:var(--sa-red)!important;border-color:var(--sa-red)!important;color:#000!important;box-shadow:4px 4px 0 #fff}
+body.sa-a header nav,body.sa-a .panel-top .panel-nav{gap:16px!important}
+body.sa-a #close-panel,body.sa-a #back-panel{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px!important}
+body.sa-a .home-footer{align-items:center}
+body.sa-a .home-footer button{margin-left:8px}
+@media(max-width:560px){body.sa-a header nav a,body.sa-a .panel-nav a{padding:8px 8px!important;font-size:11px!important;border-width:2px!important;box-shadow:3px 3px 0 var(--sa-red)}body.sa-a .panel-nav a[aria-current="page"]{box-shadow:3px 3px 0 #fff}body.sa-a header nav,body.sa-a .panel-top .panel-nav{gap:8px!important}}
 /* WORK: telka a dva kanály */
-.portfolio-heading{display:none!important}
-.work-gallery{display:block!important;max-width:1240px!important;margin-top:10px!important}
+body:not(.sa-live) .portfolio-heading{display:none!important}
+body:not(.sa-live) .work-gallery{display:block!important;max-width:1240px!important;margin-top:10px!important}
 .sa-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:30px;align-items:center;margin-bottom:44px}
 .sa-h{font:400 clamp(28px,4.2vw,54px)/1.35 Silkscreen,monospace;letter-spacing:.06em;margin:0 0 14px;color:#fff}
 .sa-h.sa-red{color:var(--sa-red)}
@@ -50,4 +50,16 @@ header nav,.panel-top .panel-nav{gap:16px!important}
 @keyframes sa-flick{17%{filter:brightness(2.2) contrast(.6)}34%{filter:brightness(.3)}51%{filter:brightness(1.6) saturate(0)}68%{filter:brightness(.6)}}
 @media(max-width:900px){.sa-top{grid-template-columns:minmax(0,1fr)}.sa-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 @media(prefers-reduced-motion:reduce){.sa-wipe,.sa-tune .sa-ant,[class*="sa-w-"] img{animation:none!important}}
-.sa-badge{position:fixed;left:12px;bottom:12px;z-index:99;font:10px Silkscreen,monospace;color:#000;background:#fff;padding:4px 8px;pointer-events:none}
+
+/* štýl D: červená telka, biele gombíky, tlačidlá ako živé menu */
+body.sa-d .sa-body rect[fill="#fff"]{fill:#ff2929}
+body.sa-d .sa-osd,body.sa-d .sa-osd2{color:#ff2929}
+body.sa-d .sa-ch{gap:34px;margin-top:30px}
+body.sa-d .sa-btn{font:15px Silkscreen,monospace;letter-spacing:.12em;background:none;border:0;color:#fff;padding:4px 2px;cursor:pointer}
+body.sa-d .sa-btn:hover{color:#ff2929}
+body.sa-d .sa-btn[aria-pressed="true"]{color:#ff2929;outline:2px solid #ff2929;outline-offset:6px}
+/* prepínač skúšky */
+.sa-sw{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;gap:4px;align-items:center;background:#fff;padding:4px;font:10px Silkscreen,monospace;color:#000}
+.sa-sw span{padding:0 4px}
+.sa-sw button{font:10px Silkscreen,monospace;background:#000;color:#fff;border:0;padding:5px 8px;cursor:pointer}
+.sa-sw button[aria-pressed="true"]{background:#ff2929;color:#000}

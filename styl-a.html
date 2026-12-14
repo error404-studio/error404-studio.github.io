@@ -35,11 +35,20 @@ body[data-variant="menu-live"] .art{top:calc(50% + 8px)}
 body[data-variant="menu-live"] .hero-type{top:86svh}
 }
 </style>
-<link rel="stylesheet" href="styl-a.css?v=1">
+<link rel="stylesheet" href="styl-a.css?v=2">
 </head>
 <body data-menu-style="pixels" data-variant="menu-live">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="sa-wave" x="-5%" y="0" width="110%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0 0.035" numOctaves="1" seed="3"/><feDisplacementMap in="SourceGraphic" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
-<div class="sa-badge">SKÚŠKA · ŠTÝL A</div>
+<div class="sa-sw" role="group" aria-label="Skúška grafiky"><span>SKÚŠKA:</span><button type="button" data-s="sa-a">ŠTÝL A</button><button type="button" data-s="sa-d">ŠTÝL D</button><button type="button" data-s="sa-live">ŽIVÝ WEB</button></div>
+<script>
+(()=>{let m='sa-a';try{m=localStorage.getItem('sa-styl')||m;}catch(e){}
+const set=v=>{m=v;['sa-a','sa-d','sa-live'].forEach(c=>document.body.classList.toggle(c,c===v));document.querySelectorAll('.sa-sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));try{localStorage.setItem('sa-styl',v);}catch(e){}};
+set(m);
+document.querySelector('.sa-sw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.s===m)return;set(b.dataset.s);
+const d=document.querySelector('#content-dialog');if(d&&d.open&&d.querySelector('.work-gallery')&&window.__saMount)window.__saMount();
+window.dispatchEvent(new Event('textcontrolsupdated'));window.dispatchEvent(new Event('resize'));});
+const sw=document.querySelector('.sa-sw');setInterval(()=>{const d=document.querySelector('#content-dialog');const home=d&&d.open?d:document.body;if(sw.parentNode!==home)home.append(sw);},250);})();
+</script>
 <div class="site" id="site">
   <canvas id="pixels" aria-hidden="true"></canvas><canvas id="intro-pixels" aria-hidden="true"></canvas>
   <header>
@@ -61,7 +70,7 @@ body[data-variant="menu-live"] .hero-type{top:86svh}
 
 <script src="app.js?v=nav-top-20261019"></script>
 <script src="control-frames.js?v=public19-20260928"></script>
-<script src="styl-a-portfolio.js?v=1"></script>
+<script src="styl-a-portfolio.js?v=2"></script>
 <script src="intro-text.js"></script>
 <script src="robot-tongue.js"></script>
 <script src="robot-voice.js?v=20261214-varianty"></script>

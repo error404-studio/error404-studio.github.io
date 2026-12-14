@@ -142,7 +142,8 @@
       const work=shown.filter(film=>film.section!=='studio');
       const studio=shown.filter(film=>film.section==='studio');
       const lists=[work.filter(isArt),work.filter(f=>!isArt(f))];
-      buildTV(gallery,lists,lists.map(l=>l.map(card)));
+      if(document.body.classList.contains('sa-live')){clearInterval(tvTimer);gallery.replaceChildren(...work.map(card));}
+      else buildTV(gallery,lists,lists.map(l=>l.map(card)));
       if(studio.length){
         const section=document.createElement('section');section.className='studio-showcase';section.setAttribute('aria-labelledby','studio-title');
         const title=document.createElement('h2');title.id='studio-title';title.textContent='MEET ERROR404';
@@ -160,6 +161,7 @@
       window.dispatchEvent(new Event('textcontrolsupdated'));
     }
   }
+  window.__saMount=()=>{releasePlayer();mount();};
   window.addEventListener('sectionchange',()=>{generation++;releasePlayer();});
   window.addEventListener('sectionopened',mount);
   window.addEventListener('focus',()=>{if(dialog.open&&!current)mount();});
