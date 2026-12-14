@@ -41,6 +41,7 @@ body[data-variant="menu-live"] .hero-type{top:86svh}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="sa-wave" x="-5%" y="0" width="110%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0 0.035" numOctaves="1" seed="3"/><feDisplacementMap in="SourceGraphic" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <div class="sa-sw" role="group" aria-label="Skúška grafiky"><span>SKÚŠKA:</span><button type="button" data-s="sa-a">ŠTÝL A</button><button type="button" data-s="sa-d">ŠTÝL D</button><button type="button" data-s="sa-live">ŽIVÝ WEB</button></div>
 <script>
+window.SA_PX=()=>document.body.classList.contains('sa-live')?0:(innerWidth<600?9:14);
 (()=>{let m='sa-a';try{m=localStorage.getItem('sa-styl')||m;}catch(e){}
 const set=v=>{m=v;['sa-a','sa-d','sa-live'].forEach(c=>document.body.classList.toggle(c,c===v));document.querySelectorAll('.sa-sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));try{localStorage.setItem('sa-styl',v);}catch(e){}};
 set(m);
@@ -69,12 +70,12 @@ const sw=document.querySelector('.sa-sw');setInterval(()=>{const d=document.quer
   </dialog>
 </div>
 
-<script src="styl-a-app.js?v=1"></script>
+<script src="styl-a-app.js?v=2"></script>
 <script src="control-frames.js?v=public19-20260928"></script>
 <script src="styl-a-portfolio.js?v=6"></script>
 <script src="intro-text.js"></script>
 <script src="robot-tongue.js"></script>
-<script src="robot-voice.js?v=20261214-varianty"></script>
+<script src="styl-a-voice.js?v=1"></script>
 <script src="contact-pacman.js?v=public19-20260928"></script>
 
 </body>

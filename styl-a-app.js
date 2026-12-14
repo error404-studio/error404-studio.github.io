@@ -68,11 +68,11 @@
   }
   function ambient(c,t){
     c.fillStyle='rgba(235,230,215,.065)';for(let x=28;x<w;x+=36)for(let y=26;y<h;y+=36)c.fillRect(x,y,1,1);
-    if(!dialog.open)for(const a of backdropActors){const home=ambientHome(a,t),size=6+Math.floor(rng(a.id+410)*3)*4;if(!clearOfText(home.x,home.y,size))continue;c.fillStyle=`rgba(255,41,41,${.13+rng(a.id+33)*.16})`;c.fillRect(Math.round(home.x),Math.round(home.y),size,size);}
+    if(!dialog.open)for(const a of backdropActors){const home=ambientHome(a,t),size=(window.SA_PX&&SA_PX())||6+Math.floor(rng(a.id+410)*3)*4;if(!clearOfText(home.x,home.y,size))continue;c.fillStyle=`rgba(255,41,41,${.13+rng(a.id+33)*.16})`;c.fillRect(Math.round(home.x),Math.round(home.y),size,size);}
     const age=Math.max(0,t-sloganStart),cycle=Math.floor(age/17000),phase=age%17000,assembling=phase<8000,holding=phase>=8000&&phase<14000,canForm=!dialog.open&&!paused&&sloganTargets.length>0;
     slogan.dataset.animationPhase=String(Math.floor(phase));slogan.style.setProperty('--slogan-copy-opacity',paused?'1':'0');slogan.dataset.playing=String(canForm&&!holding);
     const settledGlyphs=new Path2D();let hasSettledGlyphs=false;
-    for(const a of ambientActors){if(dialog.open&&a.id>=44)break;const home=ambientHome(a,t,canForm&&a.target&&!assembling&&!holding),originalSize=a.id<44?Math.max(6,3+Math.floor(rng(a.id+410)*3)*4):a.size,baseAlpha=a.id<44?.13+rng(a.id+33)*.16:.025+rng(a.id+33)*.035;
+    for(const a of ambientActors){if(dialog.open&&a.id>=44)break;const home=ambientHome(a,t,canForm&&a.target&&!assembling&&!holding),originalSize=(window.SA_PX&&SA_PX())||(a.id<44?Math.max(6,3+Math.floor(rng(a.id+410)*3)*4):a.size),baseAlpha=a.id<44?.13+rng(a.id+33)*.16:.025+rng(a.id+33)*.035;
       let x=home.x,y=home.y,size=originalSize,mix=0,alpha=baseAlpha,settled=false,assigned=canForm&&a.target;
       if(assigned){
         if(a.cycle!==cycle){a.cycle=cycle;a.from=null;}
@@ -106,7 +106,7 @@
       if(!clearOfText(px,py,pixelWidth,pixelHeight))return;c.fillStyle=`rgba(255,41,41,${.25+.75*p})`;c.fillRect(Math.round(px),Math.round(py),pixelWidth,pixelHeight)}));}
   function menuBurst(el,scope=dialog.open?'panel':'home',count=24){if(document.body.dataset.menuStyle!=='pixels'||(document.body.dataset.variant==='menu-live'&&el?.matches('nav a,.pixel-text-control')))return;const b=rect(el),edge=rect(scope==='panel'?$('.panel-top'):$('header'));if(b&&edge)emit(b.x+b.w/2,Math.max(b.y+b.h+18,edge.y+edge.h+18),scope,count);}
   function emit(x,y,scope=dialog.open?'panel':'home',count=34){if(paused||document.hidden)return;const now=performance.now();for(let i=0;i<count;i++){const n=now+i,a=rng(n)*Math.PI*2,speed=30+rng(n+13)*110;bursts.push({x,y,dx:Math.cos(a)*speed,dy:Math.sin(a)*speed,born:now,life:380+rng(n+70)*380,size:2+Math.floor(rng(n+20)*3)*3,scope})}bursts=bursts.slice(-320);kick();}
-  function drawBursts(c,t,scope){bursts=bursts.filter(p=>t-p.born<p.life);for(const p of bursts){if(p.scope!==scope)continue;const v=clamp((t-p.born)/p.life),x=p.x+p.dx*ease(v),y=p.y+p.dy*ease(v);const size=p.size*(1-v*.6);if(!clearOfText(x,y,size))continue;c.fillStyle=`rgba(255,41,41,${(1-v)*.8})`;c.fillRect(Math.round(x),Math.round(y),size,size);}}
+  function drawBursts(c,t,scope){bursts=bursts.filter(p=>t-p.born<p.life);for(const p of bursts){if(p.scope!==scope)continue;const v=clamp((t-p.born)/p.life),x=p.x+p.dx*ease(v),y=p.y+p.dy*ease(v);const size=((window.SA_PX&&SA_PX())||p.size)*(1-v*.6);if(!clearOfText(x,y,size))continue;c.fillStyle=`rgba(255,41,41,${(1-v)*.8})`;c.fillRect(Math.round(x),Math.round(y),size,size);}}
   function draw(t){if(ambientLastDraw!==null&&!paused&&!document.hidden)ambientClock+=Math.min(100,Math.max(0,t-ambientLastDraw))/1000;ambientLastDraw=paused||document.hidden?null:t;const c=dialog.open?pctx:ctx;c.clearRect(0,0,w,h);ambient(c,t);if(dialog.open)drawMotif(c,t);else drawLogo(c,t);drawBursts(c,t,dialog.open?'panel':'home');}
   function tick(t){if(t-last>=30){draw(t);last=t}if(!paused&&!document.hidden)frame=requestAnimationFrame(tick);}
   function kick(){cancelAnimationFrame(frame);if(document.hidden)return;if(!paused)frame=requestAnimationFrame(tick);else draw(performance.now());}
