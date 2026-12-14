@@ -211,7 +211,7 @@
     bubble.style.top = top + 'px';
   };
   addEventListener('resize', place);
-  const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { if (closed || active) return; assembleBub(); }, 900); } }, 200);
+  if (window.SA_PX && SA_PX()) { document.fonts.ready.then(() => setTimeout(() => { if (closed || active) return; assembleBub(); }, 120)); } else { const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { if (closed || active) return; assembleBub(); }, 900); } }, 200); }
 
   /* ---------- žmurkanie ---------- */
   let tiredUntil = 0;
@@ -600,12 +600,17 @@
     return out;
   };
   const pxRun = (back, P, done) => {
-    cancelAnimationFrame(fxRaf); const m = main.getBoundingClientRect(), dpr = devicePixelRatio || 1, DUR = 1300, S = (window.SA_PX && SA_PX()) || 5;
+    cancelAnimationFrame(fxRaf); const m = main.getBoundingClientRect(), dpr = devicePixelRatio || 1, S = (window.SA_PX && SA_PX()) || 5, DUR = back && S > 5 ? 3300 : 1300;
     fx.width = m.width * dpr; fx.height = m.height * dpr; fx.style.width = m.width + 'px'; fx.style.height = m.height + 'px'; fg.setTransform(dpr, 0, 0, dpr, 0, 0);
     const dot = (x, y, c, a, s) => { if (a <= 0) return; s = s || S; fg.globalAlpha = Math.round(Math.min(1, a) * 4) / 4; fg.fillStyle = c; if (S <= 5) { fg.fillRect(Math.round(x / S) * S, Math.round(y / S) * S, S, S); return; } fg.fillRect(Math.round(x), Math.round(y), s, s); };
     fxBusy = true; const t0 = performance.now();
     const f = now => { const e = now - t0, t = back ? DUR - e : e; fg.clearRect(0, 0, m.width, m.height);
-      if (back && S > 5) { const xf = Math.max(0, Math.min(1, (e - 1000) / 300)), xs = Math.round(xf * 5) / 5; if (xf > 0) { bubble.classList.remove('rb-gone'); bubble.style.opacity = String(xs); } P.forEach(p => { if (p.ox === undefined) { p.ox = Math.random() * m.width - p.tx; p.oy = Math.random() * m.height - p.ty; } const pr = Math.max(0, Math.min(1, (e - p.d * .5) / 800)), q = 1 - Math.pow(1 - pr, 3); dot(p.tx + p.ox * (1 - q), p.ty + p.oy * (1 - q), p.c, (.25 + .75 * q) * (1 - xs), p.s); }); }
+      if (back && S > 5) { const xf = Math.max(0, Math.min(1, (e - 3000) / 300)), xs = Math.round(xf * 5) / 5, cl = q => Math.max(0, Math.min(1, q)); if (xf > 0) { bubble.classList.remove('rb-gone'); bubble.style.opacity = String(xs); }
+        // rovnaký let ako pri robotovi: odkiaľkoľvek z obrazovky, po oblúkoch, postupne na miesto
+        P.forEach(p => { if (p.sx === undefined) { p.sx = Math.random() * m.width; p.sy = Math.random() * m.height; p.dl = Math.random() * 550; p.du = 2500 + Math.random() * 350; p.ph = Math.random() * Math.PI * 2; p.tu = 1.2 + Math.random() * 1.5; p.am = Math.min(m.width, m.height) * (.045 + Math.random() * .13); p.rx = Math.random() - .5; p.ry = Math.random() - .5; }
+          const pr = cl((e - p.dl) / p.du), q = 1 - Math.pow(1 - pr, 4), turn = pr * p.tu * Math.PI * 2, drift = p.am * Math.pow(1 - pr, 1.25);
+          const cx = (Math.sin(p.ph + turn) - Math.sin(p.ph)) * .8 + Math.sin(pr * Math.PI) * p.rx, cy = (Math.cos(p.ph + turn * .83) - Math.cos(p.ph)) * .8 + Math.sin(pr * Math.PI) * p.ry;
+          dot(p.sx + (p.tx - p.sx) * q + cx * drift, p.sy + (p.ty - p.sy) * q + cy * drift, p.c, (.35 + .65 * q) * (1 - xs), p.s); }); }
       else P.forEach(p => { const k = t - p.d; if (k < 0) dot(p.tx, p.ty, p.c, 1, p.s); else dot(p.tx + p.vx * k, p.ty + p.vy * k + 0.00012 * k * k, p.c, 1 - k / 650, p.s); });
       if (e < DUR) fxRaf = requestAnimationFrame(f); else { fg.clearRect(0, 0, m.width, m.height); if (back) bubble.style.opacity = ''; fxBusy = false; done && done(); if (!fxBusy) fxNext(); } };
     fxRaf = requestAnimationFrame(f);
