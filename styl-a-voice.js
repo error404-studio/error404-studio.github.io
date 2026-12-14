@@ -584,17 +584,25 @@
       if (/rb-link|rb-go/.test(el.className)) { g.fillStyle = RED; g.fillRect(r.left - br.left + o, r.bottom - br.top - 6 + o, Math.min(r.width, g.measureText(txt).width), 4); } });
     bubble.querySelectorAll('.rb-eq:not([hidden]) i,.rb-x:not([hidden]) rect').forEach(el => { const r = el.getBoundingClientRect(); if (!r.width) return; g.fillStyle = el.tagName === 'rect' ? RED : getComputedStyle(el).backgroundColor; g.fillRect(r.left - br.left + o, r.top - br.top + o, r.width, r.height); });
     const m = main.getBoundingClientRect(), d = g.getImageData(0, 0, c.width, c.height).data, out = [], L = br.left - m.left - o, T = br.top - m.top - o, S = (window.SA_PX && SA_PX()) || 5;
-    for (let y = 2; y < c.height; y += S) for (let x = 2; x < c.width; x += S) { let i = (y * c.width + x) * 4; if (S > 5) { i = -1; for (let yy = y; yy < Math.min(c.height, y + S) && i < 0; yy += 2) for (let xx = x; xx < Math.min(c.width, x + S); xx += 2) { const j = (yy * c.width + xx) * 4; if (d[j + 3] > 60 && d[j] + d[j + 1] + d[j + 2] > 120) { i = j; break; } } if (i < 0) continue; } if (d[i + 3] > 60 && d[i] + d[i + 1] + d[i + 2] > 120) out.push({ tx: L + x - 2, ty: T + y - 2, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')', d: x / bw * 320 + Math.random() * 260, vx: (Math.random() - .5) * .09, vy: -(Math.random() * .12 + .02) }); }
+    const add = (x, y, i, s) => out.push({ tx: L + x - 2, ty: T + y - 2, s, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')', d: x / bw * 320 + Math.random() * 260, vx: (Math.random() - .5) * .09, vy: -(Math.random() * .12 + .02) });
+    const blk = (x, y, n, test) => { for (let yy = y; yy < Math.min(c.height, y + n); yy++) for (let xx = x; xx < Math.min(c.width, x + n); xx++) { const j = (yy * c.width + xx) * 4; if (d[j + 3] > 60 && test(d[j], d[j + 1], d[j + 2])) return j; } return -1; };
+    if (S > 5) {
+      // biely text: drobné pixely ako pri ostatných textoch
+      for (let y = 0; y < c.height; y += 3) for (let x = 0; x < c.width; x += 3) { const i = blk(x, y, 3, (r, g, b) => r > 170 && g > 170 && b > 170); if (i >= 0) add(x + 2, y + 2, i, 3); }
+      // červený okraj: pixely na šírku okraja, k tomu zopár väčších
+      for (let y = 0; y < c.height; y += 5) for (let x = 0; x < c.width; x += 5) { const i = blk(x, y, 5, (r, g, b) => r > 140 && g < 110); if (i >= 0) add(x + 2, y + 2, i, Math.random() < .3 ? 9 : 5); }
+    } else
+    for (let y = 2; y < c.height; y += S) for (let x = 2; x < c.width; x += S) { const i = (y * c.width + x) * 4; if (d[i + 3] > 60 && d[i] + d[i + 1] + d[i + 2] > 120) add(x, y, i, S); }
     return out;
   };
   const pxRun = (back, P, done) => {
     cancelAnimationFrame(fxRaf); const m = main.getBoundingClientRect(), dpr = devicePixelRatio || 1, DUR = 1300, S = (window.SA_PX && SA_PX()) || 5;
     fx.width = m.width * dpr; fx.height = m.height * dpr; fx.style.width = m.width + 'px'; fx.style.height = m.height + 'px'; fg.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const dot = (x, y, c, a) => { if (a <= 0) return; fg.globalAlpha = Math.round(Math.min(1, a) * 4) / 4; fg.fillStyle = c; fg.fillRect(Math.round(x / S) * S, Math.round(y / S) * S, S, S); };
+    const dot = (x, y, c, a, s) => { if (a <= 0) return; s = s || S; fg.globalAlpha = Math.round(Math.min(1, a) * 4) / 4; fg.fillStyle = c; if (S <= 5) { fg.fillRect(Math.round(x / S) * S, Math.round(y / S) * S, S, S); return; } const h = s > 5 ? (s - 5) / 2 : 0; fg.fillRect(Math.round(x) - h, Math.round(y) - h, s, s); };
     fxBusy = true; const t0 = performance.now();
     const f = now => { const e = now - t0, t = back ? DUR - e : e; fg.clearRect(0, 0, m.width, m.height);
-      if (back && S > 5) { P.forEach(p => { if (p.ox === undefined) { p.ox = Math.random() * m.width - p.tx; p.oy = Math.random() * m.height - p.ty; } const pr = Math.max(0, Math.min(1, (e - p.d * .6) / 900)), q = 1 - Math.pow(1 - pr, 3); dot(p.tx + p.ox * (1 - q), p.ty + p.oy * (1 - q), p.c, .25 + .75 * q); }); }
-      else P.forEach(p => { const k = t - p.d; if (k < 0) dot(p.tx, p.ty, p.c, 1); else dot(p.tx + p.vx * k, p.ty + p.vy * k + 0.00012 * k * k, p.c, 1 - k / 650); });
+      if (back && S > 5) { P.forEach(p => { if (p.ox === undefined) { p.ox = Math.random() * m.width - p.tx; p.oy = Math.random() * m.height - p.ty; } const pr = Math.max(0, Math.min(1, (e - p.d * .6) / 900)), q = 1 - Math.pow(1 - pr, 3); dot(p.tx + p.ox * (1 - q), p.ty + p.oy * (1 - q), p.c, .25 + .75 * q, p.s); }); }
+      else P.forEach(p => { const k = t - p.d; if (k < 0) dot(p.tx, p.ty, p.c, 1, p.s); else dot(p.tx + p.vx * k, p.ty + p.vy * k + 0.00012 * k * k, p.c, 1 - k / 650, p.s); });
       if (e < DUR) fxRaf = requestAnimationFrame(f); else { fg.clearRect(0, 0, m.width, m.height); fxBusy = false; done && done(); if (!fxBusy) fxNext(); } };
     fxRaf = requestAnimationFrame(f);
   };
