@@ -35,8 +35,9 @@ body[data-variant="menu-live"] .art{top:calc(50% + 8px)}
 body[data-variant="menu-live"] .hero-type{top:86svh}
 }
 </style>
+<link rel="stylesheet" href="vzhlad-a.css?v=20261214">
 </head>
-<body data-menu-style="pixels" data-variant="menu-live">
+<body data-menu-style="pixels" data-variant="menu-live" class="sa-a">
 <div class="site" id="site">
   <canvas id="pixels" aria-hidden="true"></canvas><canvas id="intro-pixels" aria-hidden="true"></canvas>
   <header>
@@ -56,12 +57,17 @@ body[data-variant="menu-live"] .hero-type{top:86svh}
   </dialog>
 </div>
 
-<script src="app.js?v=nav-top-20261019"></script>
+<script>
+window.SA_PX=()=>innerWidth<600?9:14;
+// domček bez rozletujúcich sa pixelov, ako ostatné tlačidlá
+['pointerenter','focus'].forEach(ev=>window.addEventListener(ev,e=>{if(e.target&&e.target.id==='close-panel')e.stopPropagation();},true));
+</script>
+<script src="app.js?v=vzhlad-a-20261214"></script>
 <script src="control-frames.js?v=public19-20260928"></script>
-<script src="portfolio.js?v=fs-20261207b"></script>
+<script src="portfolio.js?v=vzhlad-a-20261214"></script>
 <script src="intro-text.js"></script>
 <script src="robot-tongue.js"></script>
-<script src="robot-voice.js?v=20261214-varianty"></script>
+<script src="robot-voice.js?v=vzhlad-a-20261214"></script>
 <script src="meranie.js?v=20261213"></script>
 <script src="contact-pacman.js?v=public19-20260928"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c18a1812fba341fcb4b9b079c602f47b"}'></script><!-- End Cloudflare Web Analytics -->

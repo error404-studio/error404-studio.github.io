@@ -1,13 +1,114 @@
 {
   "films": [
     {
-      "title": "J&T / USPECH",
-      "shortTitle": "J&T",
-      "src": "videa/jt-uspech/index.m3u8",
-      "poster": "nahlady/jt-uspech.jpg",
+      "title": "BAD ADV / Cigarette",
+      "src": "assets/media/frameio/bad-adv-cigarette/index.m3u8",
+      "poster": "assets/media/frameio/bad-adv-cigarette-poster.jpg",
+      "type": "hls",
+      "width": 1928,
+      "height": 1072,
+      "shortTitle": "BADADV",
+      "channel": "art"
+    },
+    {
+      "title": "BAD ADV / Dream",
+      "src": "assets/media/frameio/bad-adv-dream/index.m3u8",
+      "poster": "assets/media/frameio/bad-adv-dream-poster.jpg",
+      "type": "hls",
+      "width": 1928,
+      "height": 1072,
+      "shortTitle": "BADADV",
+      "channel": "art"
+    },
+    {
+      "title": "BAD ADV / Men",
+      "src": "assets/media/frameio/bad-adv-men/index.m3u8",
+      "poster": "assets/media/frameio/bad-adv-men-poster.jpg",
+      "type": "hls",
+      "width": 1924,
+      "height": 1076,
+      "shortTitle": "BADADV",
+      "channel": "art"
+    },
+    {
+      "title": "BAD ADV / Head",
+      "shortTitle": "BADADV",
+      "src": "preview-media/personal-head/index.m3u8",
+      "poster": "preview-media/personal-head.jpg",
+      "type": "hls",
+      "width": 1928,
+      "height": 1072,
+      "channel": "art"
+    },
+    {
+      "title": "Error",
+      "src": "assets/media/frameio/error404/index.m3u8",
+      "poster": "assets/media/frameio/error404-poster.jpg",
       "type": "hls",
       "width": 1920,
-      "height": 1080
+      "height": 1080,
+      "shortTitle": "Error",
+      "channel": "art"
+    },
+    {
+      "title": "Fashionalist",
+      "src": "assets/media/frameio/faashion/index.m3u8",
+      "poster": "assets/media/frameio/faashion-poster.jpg",
+      "type": "hls",
+      "width": 1928,
+      "height": 1072,
+      "shortTitle": "Fashionalist",
+      "channel": "art"
+    },
+    {
+      "title": "Error",
+      "src": "assets/media/frameio/errorfly/index.m3u8",
+      "poster": "assets/media/frameio/errorfly-poster.jpg",
+      "type": "hls",
+      "width": 1928,
+      "height": 1072,
+      "shortTitle": "Error",
+      "channel": "art"
+    },
+    {
+      "title": "ERROR / Rocket Man",
+      "shortTitle": "ROCKET MAN",
+      "src": "videa/error-rocketman/index.m3u8",
+      "poster": "nahlady/error-rocketman.jpg",
+      "type": "hls",
+      "width": 1920,
+      "height": 1080,
+      "channel": "art"
+    },
+    {
+      "title": "Panelák",
+      "shortTitle": "PANELÁK",
+      "src": "videa/panelak/index.m3u8",
+      "poster": "nahlady/panelak.jpg",
+      "type": "hls",
+      "width": 1920,
+      "height": 1080,
+      "channel": "art"
+    },
+    {
+      "title": "Project X",
+      "shortTitle": "Project X",
+      "src": "preview-media/personal-project-x/index.m3u8",
+      "poster": "preview-media/personal-project-x.jpg",
+      "type": "hls",
+      "width": 1920,
+      "height": 1080,
+      "channel": "art"
+    },
+    {
+      "title": "Luma",
+      "src": "assets/media/frameio/ai-luma-18/index.m3u8",
+      "poster": "assets/media/frameio/ai-luma-18-poster.jpg",
+      "type": "hls",
+      "width": 1920,
+      "height": 1080,
+      "shortTitle": "Luma",
+      "channel": "commercial"
     },
     {
       "title": "CSOB / Pujcky",
@@ -16,25 +117,8 @@
       "poster": "nahlady/csob-pujcky-20261012.jpg",
       "type": "hls",
       "width": 1920,
-      "height": 1080
-    },
-    {
-      "title": "Middle Finger",
-      "src": "assets/media/middle-finger/index.m3u8",
-      "poster": "assets/media/middle-finger-poster.jpg",
-      "type": "hls",
-      "width": 1920,
       "height": 1080,
-      "shortTitle": "MiddleFinger"
-    },
-    {
-      "title": "CSOB / Home",
-      "src": "assets/media/frameio/csobhome/index.m3u8",
-      "poster": "assets/media/frameio/csobhome-poster.jpg",
-      "type": "hls",
-      "width": 1920,
-      "height": 1080,
-      "shortTitle": "ČSOB"
+      "channel": "commercial"
     },
     {
       "title": "CSOB / Bistro",
@@ -43,7 +127,18 @@
       "type": "hls",
       "width": 1920,
       "height": 1080,
-      "shortTitle": "ČSOB"
+      "shortTitle": "ČSOB",
+      "channel": "commercial"
+    },
+    {
+      "title": "J&T / USPECH",
+      "shortTitle": "J&T",
+      "src": "videa/jt-uspech/index.m3u8",
+      "poster": "nahlady/jt-uspech.jpg",
+      "type": "hls",
+      "width": 1920,
+      "height": 1080,
+      "channel": "commercial"
     },
     {
       "title": "J&T / 20 Years",
@@ -54,7 +149,28 @@
       "height": 1080,
       "posterScale": 1.35,
       "posterOrigin": "15% 50%",
-      "shortTitle": "J&T"
+      "shortTitle": "J&T",
+      "channel": "commercial"
+    },
+    {
+      "title": "Middle Finger / Manifesto",
+      "shortTitle": "MiddleFinger",
+      "src": "videa/mf-manifesto/index.m3u8",
+      "poster": "nahlady/mf-manifesto.jpg",
+      "type": "hls",
+      "width": 1920,
+      "height": 1080,
+      "channel": "commercial"
+    },
+    {
+      "title": "O2 / Spolu",
+      "shortTitle": "O2",
+      "src": "videa/o2-spolu/index.m3u8",
+      "poster": "nahlady/o2-spolu.jpg",
+      "type": "hls",
+      "width": 1920,
+      "height": 1080,
+      "channel": "commercial"
     },
     {
       "title": "O2 / Q2",
@@ -63,16 +179,8 @@
       "type": "hls",
       "width": 1920,
       "height": 1080,
-      "shortTitle": "O2 · MOBILE OPERATOR"
-    },
-    {
-      "title": "WAIO",
-      "shortTitle": "WAIO",
-      "src": "preview-media/waio/index.m3u8",
-      "poster": "preview-media/waio.jpg",
-      "type": "hls",
-      "width": 1920,
-      "height": 1080
+      "shortTitle": "O2 · MOBILE OPERATOR",
+      "channel": "commercial"
     },
     {
       "title": "TIPOS / Extra Pay",
@@ -81,7 +189,38 @@
       "type": "hls",
       "width": 1920,
       "height": 1080,
-      "shortTitle": "TIPOS"
+      "shortTitle": "TIPOS",
+      "channel": "commercial"
+    },
+    {
+      "title": "WAIO",
+      "shortTitle": "WAIO",
+      "src": "preview-media/waio/index.m3u8",
+      "poster": "preview-media/waio.jpg",
+      "type": "hls",
+      "width": 1920,
+      "height": 1080,
+      "channel": "commercial"
+    },
+    {
+      "title": "Middle Finger",
+      "src": "assets/media/middle-finger/index.m3u8",
+      "poster": "assets/media/middle-finger-poster.jpg",
+      "type": "hls",
+      "width": 1920,
+      "height": 1080,
+      "shortTitle": "MiddleFinger",
+      "hide": true
+    },
+    {
+      "title": "CSOB / Home",
+      "src": "assets/media/frameio/csobhome/index.m3u8",
+      "poster": "assets/media/frameio/csobhome-poster.jpg",
+      "type": "hls",
+      "width": 1920,
+      "height": 1080,
+      "shortTitle": "ČSOB",
+      "hide": true
     },
     {
       "title": "TIPOS / Prasa v žite",
@@ -90,7 +229,8 @@
       "poster": "preview-media/tipos-prasa-v-zite.jpg",
       "type": "hls",
       "width": 1920,
-      "height": 1080
+      "height": 1080,
+      "hide": true
     },
     {
       "title": "TIPOS / EuroJackpot",
@@ -99,7 +239,8 @@
       "poster": "preview-media/tipos-eurojackpot.jpg",
       "type": "hls",
       "width": 1920,
-      "height": 1080
+      "height": 1080,
+      "hide": true
     },
     {
       "title": "TIPOS / TIPOSBET",
@@ -108,7 +249,8 @@
       "poster": "preview-media/tiposbet.jpg",
       "type": "hls",
       "width": 1920,
-      "height": 1080
+      "height": 1080,
+      "hide": true
     },
     {
       "title": "TIPOS / CSR",
@@ -117,34 +259,8 @@
       "poster": "preview-media/tipos-csr.jpg",
       "type": "hls",
       "width": 1920,
-      "height": 1080
-    },
-    {
-      "title": "BAD ADV / Men",
-      "src": "assets/media/frameio/bad-adv-men/index.m3u8",
-      "poster": "assets/media/frameio/bad-adv-men-poster.jpg",
-      "type": "hls",
-      "width": 1924,
-      "height": 1076,
-      "shortTitle": "BADADV"
-    },
-    {
-      "title": "BAD ADV / Cigarette",
-      "src": "assets/media/frameio/bad-adv-cigarette/index.m3u8",
-      "poster": "assets/media/frameio/bad-adv-cigarette-poster.jpg",
-      "type": "hls",
-      "width": 1928,
-      "height": 1072,
-      "shortTitle": "BADADV"
-    },
-    {
-      "title": "BAD ADV / Head",
-      "shortTitle": "BADADV",
-      "src": "preview-media/personal-head/index.m3u8",
-      "poster": "preview-media/personal-head.jpg",
-      "type": "hls",
-      "width": 1928,
-      "height": 1072
+      "height": 1080,
+      "hide": true
     },
     {
       "title": "BAD ADV / Toothpaste",
@@ -153,25 +269,8 @@
       "poster": "preview-media/personal-toothpaste.jpg",
       "type": "hls",
       "width": 1928,
-      "height": 1072
-    },
-    {
-      "title": "Error",
-      "src": "assets/media/frameio/error404/index.m3u8",
-      "poster": "assets/media/frameio/error404-poster.jpg",
-      "type": "hls",
-      "width": 1920,
-      "height": 1080,
-      "shortTitle": "Error"
-    },
-    {
-      "title": "Project X",
-      "shortTitle": "Project X",
-      "src": "preview-media/personal-project-x/index.m3u8",
-      "poster": "preview-media/personal-project-x.jpg",
-      "type": "hls",
-      "width": 1920,
-      "height": 1080
+      "height": 1072,
+      "hide": true
     },
     {
       "title": "BAD ADV / Shoes",
@@ -180,34 +279,8 @@
       "type": "hls",
       "width": 1890,
       "height": 1080,
-      "shortTitle": "BADADV"
-    },
-    {
-      "title": "Fashionalist",
-      "src": "assets/media/frameio/faashion/index.m3u8",
-      "poster": "assets/media/frameio/faashion-poster.jpg",
-      "type": "hls",
-      "width": 1928,
-      "height": 1072,
-      "shortTitle": "Fashionalist"
-    },
-    {
-      "title": "Error",
-      "src": "assets/media/frameio/errorfly/index.m3u8",
-      "poster": "assets/media/frameio/errorfly-poster.jpg",
-      "type": "hls",
-      "width": 1928,
-      "height": 1072,
-      "shortTitle": "Error"
-    },
-    {
-      "title": "BAD ADV / Dream",
-      "src": "assets/media/frameio/bad-adv-dream/index.m3u8",
-      "poster": "assets/media/frameio/bad-adv-dream-poster.jpg",
-      "type": "hls",
-      "width": 1928,
-      "height": 1072,
-      "shortTitle": "BADADV"
+      "shortTitle": "BADADV",
+      "hide": true
     },
     {
       "title": "Luma",
@@ -216,16 +289,8 @@
       "type": "hls",
       "width": 1928,
       "height": 1072,
-      "shortTitle": "Luma"
-    },
-    {
-      "title": "Luma",
-      "src": "assets/media/frameio/ai-luma-18/index.m3u8",
-      "poster": "assets/media/frameio/ai-luma-18-poster.jpg",
-      "type": "hls",
-      "width": 1920,
-      "height": 1080,
-      "shortTitle": "Luma"
+      "shortTitle": "Luma",
+      "hide": true
     },
     {
       "title": "DON’T LOVE",
@@ -234,7 +299,8 @@
       "poster": "preview-media/personal-dont-love.jpg",
       "type": "hls",
       "width": 1920,
-      "height": 1068
+      "height": 1068,
+      "hide": true
     },
     {
       "title": "Berliner",
@@ -244,7 +310,8 @@
       "posterFit": "contain",
       "type": "hls",
       "width": 1444,
-      "height": 1080
+      "height": 1080,
+      "hide": true
     },
     {
       "title": "ERROR404 / It’s Here",
@@ -254,7 +321,8 @@
       "type": "hls",
       "width": 1920,
       "height": 1080,
-      "section": "studio"
+      "section": "studio",
+      "hide": true
     },
     {
       "title": "ERROR404 / Creative Brothers",
@@ -264,7 +332,8 @@
       "type": "hls",
       "width": 1920,
       "height": 1080,
-      "section": "studio"
+      "section": "studio",
+      "hide": true
     },
     {
       "title": "ERROR404 / Hi World",
@@ -274,7 +343,8 @@
       "type": "hls",
       "width": 1920,
       "height": 1080,
-      "section": "studio"
+      "section": "studio",
+      "hide": true
     }
   ]
 }

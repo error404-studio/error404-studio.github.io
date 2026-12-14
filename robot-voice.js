@@ -211,7 +211,7 @@
     bubble.style.top = top + 'px';
   };
   addEventListener('resize', place);
-  const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { if (closed || active) return; assembleBub(); }, 900); } }, 200);
+  if (window.SA_PX && SA_PX()) { document.fonts.ready.then(() => setTimeout(() => { if (closed || active) return; assembleBub(); }, 120)); } else { const waitReady = setInterval(() => { if (art.classList.contains('ready')) { clearInterval(waitReady); setTimeout(() => { if (closed || active) return; assembleBub(); }, 900); } }, 200); }
 
   /* ---------- žmurkanie ---------- */
   let tiredUntil = 0;
@@ -336,7 +336,9 @@
   const zzz = () => touchOnly() ? ({ sk: 'Zzz… klikni na mňa', cs: 'Zzz… klikni na mě', en: 'Zzz… tap me' }[talkLang] || 'Zzz… tap me') : 'Zzz…';
   const MAX_WAKES = 3; let falseWakes = 0, wakes = 0, vadObj = null, vadLoad = null;
   const MICL = { sk: ['POČÚVAM, SOM JEDNO UCHO', 'Robot spí, ale počúva. Keď niečo povieš, zobudí sa. Klik vypne mikrofón.'], cs: ['POSLOUCHÁM, JSEM SAMÉ UCHO', 'Robot spí, ale poslouchá. Když něco řekneš, probudí se. Klik vypne mikrofon.'], en: ["LISTENING. I'M ALL EARS", 'The robot is asleep but listening. Say something to wake it. Click to turn the microphone off.'] };
-  const sleepUI = () => { bubble.classList.remove('rb-spk'); $go.hidden = true; $lang.hidden = true; $mic.hidden = true; $eq.hidden = true; linkPage = null; queuedLink = null; status(''); if (sleepKind === 'pause') { zOn(false); eyesPlay(); dissolveBub(); return; } eyesSleep(true); dissolveBub(() => { if (sleeping && !videoOn && !nudgeBusy && sleepKind !== 'pause') zOn(true); }); };   // spánok: bublina sa rozsype, nad hlavou tri Z (Matúš, 13. 12. 2026)
+  let preSample = null;
+  const sleepUI = () => { if (window.SA_PX && SA_PX() && bubble.classList.contains('show') && !bubble.classList.contains('rb-gone')) { preSample = pxSample(); bubble.classList.add('rb-gone'); }   // grafika: pixely z bubliny v pôvodnej veľkosti, bez zmenšenia pred rozpadom
+    bubble.classList.remove('rb-spk'); $go.hidden = true; $lang.hidden = true; $mic.hidden = true; $eq.hidden = true; linkPage = null; queuedLink = null; status(''); if (sleepKind === 'pause') { zOn(false); eyesPlay(); dissolveBub(); return; } eyesSleep(true); dissolveBub(() => { if (sleeping && !videoOn && !nudgeBusy && sleepKind !== 'pause') zOn(true); }); };   // spánok: bublina sa rozsype, nad hlavou tri Z (Matúš, 13. 12. 2026)
   function stopListening() {
     clearInterval(vadTimer); clearTimeout(nudgeTimer); vadTimer = 0; nudgeTimer = 0; nudgeBusy = false;
     try { nudgeSrc && nudgeSrc.stop(); } catch (e) {} nudgeSrc = null;
@@ -580,27 +582,50 @@
     const br = bubble.getBoundingClientRect();
     bubble.querySelectorAll('.rb-link,button.rb-go:not([hidden]),.rb-mail,.rb-lang:not([hidden]) button,.rb-mic:not([hidden]) .rb-ml,p.rb-text').forEach(el => {
       if (el.matches('p.rb-text') && el.querySelector('a,button')) return; const r = el.getBoundingClientRect(); if (!r.width) return; const cs = getComputedStyle(el), txt = el.textContent.trim(); if (!txt) return;
-      g.font = cs.fontSize + ' Silkscreen,monospace'; g.fillStyle = cs.color; g.textBaseline = 'top'; g.fillText(txt, r.left - br.left + o, r.top - br.top + o + 3);
+      if (window.SA_PX && SA_PX()) { g.fillStyle = cs.color; g.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; g.textBaseline = 'alphabetic'; const asc = g.measureText('H').fontBoundingBoxAscent || parseFloat(cs.fontSize) * .9, tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let tn;
+        // každé písmeno presne tam, kde ho vykreslí stránka (aj s rozostupom písmen a zalomením)
+        while ((tn = tw.nextNode())) for (let k = 0; k < tn.textContent.length; k++) { const ch = tn.textContent[k]; if (!ch.trim()) continue; const rg = document.createRange(); rg.setStart(tn, k); rg.setEnd(tn, k + 1); const cr = rg.getBoundingClientRect(); if (!cr.width) continue; g.fillText(ch, cr.left - br.left + o, cr.top - br.top + o + asc); }
+        g.font = cs.fontSize + ' Silkscreen,monospace'; }
+      else { g.font = cs.fontSize + ' Silkscreen,monospace'; g.fillStyle = cs.color; g.textBaseline = 'top'; g.fillText(txt, r.left - br.left + o, r.top - br.top + o + 3); }
       if (/rb-link|rb-go/.test(el.className)) { g.fillStyle = RED; g.fillRect(r.left - br.left + o, r.bottom - br.top - 6 + o, Math.min(r.width, g.measureText(txt).width), 4); } });
     bubble.querySelectorAll('.rb-eq:not([hidden]) i,.rb-x:not([hidden]) rect').forEach(el => { const r = el.getBoundingClientRect(); if (!r.width) return; g.fillStyle = el.tagName === 'rect' ? RED : getComputedStyle(el).backgroundColor; g.fillRect(r.left - br.left + o, r.top - br.top + o, r.width, r.height); });
-    const m = main.getBoundingClientRect(), d = g.getImageData(0, 0, c.width, c.height).data, out = [], L = br.left - m.left - o, T = br.top - m.top - o, S = 5;
-    for (let y = 2; y < c.height; y += S) for (let x = 2; x < c.width; x += S) { const i = (y * c.width + x) * 4; if (d[i + 3] > 60 && d[i] + d[i + 1] + d[i + 2] > 120) out.push({ tx: L + x - 2, ty: T + y - 2, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')', d: x / bw * 320 + Math.random() * 260, vx: (Math.random() - .5) * .09, vy: -(Math.random() * .12 + .02) }); }
+    const m = main.getBoundingClientRect(), d = g.getImageData(0, 0, c.width, c.height).data, out = [], L = br.left - m.left - o, T = br.top - m.top - o, S = (window.SA_PX && SA_PX()) || 5;
+    const add = (x, y, i, s) => out.push({ tx: L + x - 2, ty: T + y - 2, s, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')', d: x / bw * 320 + Math.random() * 260, vx: (Math.random() - .5) * .09, vy: -(Math.random() * .12 + .02) });
+    const blk = (x, y, n, test) => { for (let yy = y; yy < Math.min(c.height, y + n); yy++) for (let xx = x; xx < Math.min(c.width, x + n); xx++) { const j = (yy * c.width + xx) * 4; if (d[j + 3] > 60 && test(d[j], d[j + 1], d[j + 2])) return j; } return -1; };
+    if (S > 5) {
+      // biely text: drobné pixely ako pri ostatných textoch
+      for (let y = 0; y < c.height; y += 3) for (let x = 0; x < c.width; x += 3) { const i = blk(x, y, 3, (r, g, b) => r > 170 && g > 170 && b > 170); if (i >= 0) add((i / 4) % c.width + 2, Math.floor(i / 4 / c.width) + 2, i, 3); }
+      // červený okraj: štvorce presne široké ako okraj (6 px), kladené po jeho čiare, aby na konci nič neposkočilo
+      const nums = d0.replace(/[MLZ]/g, ' ').trim().split(/\s+/).map(Number), V = []; for (let k = 0; k + 1 < nums.length; k += 2) V.push([nums[k], nums[k + 1]]); V.push(V[0]);
+      const ri = (() => { for (let j = 0; j < d.length; j += 4) if (d[j + 3] > 200 && d[j] > 200 && d[j + 1] < 90) return j; return -1; })();
+      for (let k = 0; k + 1 < V.length; k++) { const [ax, ay] = V[k], [bx, by] = V[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 6)); for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, y = ay + (by - ay) * q / n; if (ri >= 0) add(Math.round(x) - 1, Math.round(y) - 1, ri, 6); } }
+      // červené prvky vo vnútri (podčiarknutia, pauza): drobné pixely
+      for (let y = 9; y < bh - 3; y += 4) for (let x = 9; x < bw - 3; x += 4) { const i = blk(x, y, 4, (r, g, b) => r > 140 && g < 110); if (i >= 0) add((i / 4) % c.width + 2, Math.floor(i / 4 / c.width) + 2, i, 4); }
+    } else
+    for (let y = 2; y < c.height; y += S) for (let x = 2; x < c.width; x += S) { const i = (y * c.width + x) * 4; if (d[i + 3] > 60 && d[i] + d[i + 1] + d[i + 2] > 120) add(x, y, i, S); }
     return out;
   };
   const pxRun = (back, P, done) => {
-    cancelAnimationFrame(fxRaf); const m = main.getBoundingClientRect(), dpr = devicePixelRatio || 1, DUR = 1300, S = 5;
+    cancelAnimationFrame(fxRaf); const m = main.getBoundingClientRect(), dpr = devicePixelRatio || 1, S = (window.SA_PX && SA_PX()) || 5, DUR = back && S > 5 ? 3300 : 1300;
     fx.width = m.width * dpr; fx.height = m.height * dpr; fx.style.width = m.width + 'px'; fx.style.height = m.height + 'px'; fg.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const dot = (x, y, c, a) => { if (a <= 0) return; fg.globalAlpha = Math.round(Math.min(1, a) * 4) / 4; fg.fillStyle = c; fg.fillRect(Math.round(x / S) * S, Math.round(y / S) * S, S, S); };
+    const dot = (x, y, c, a, s) => { if (a <= 0) return; s = s || S; fg.globalAlpha = Math.round(Math.min(1, a) * 4) / 4; fg.fillStyle = c; if (S <= 5) { fg.fillRect(Math.round(x / S) * S, Math.round(y / S) * S, S, S); return; } fg.fillRect(Math.round(x), Math.round(y), s, s); };
     fxBusy = true; const t0 = performance.now();
     const f = now => { const e = now - t0, t = back ? DUR - e : e; fg.clearRect(0, 0, m.width, m.height);
-      P.forEach(p => { const k = t - p.d; if (k < 0) dot(p.tx, p.ty, p.c, 1); else dot(p.tx + p.vx * k, p.ty + p.vy * k + 0.00012 * k * k, p.c, 1 - k / 650); });
-      if (e < DUR) fxRaf = requestAnimationFrame(f); else { fg.clearRect(0, 0, m.width, m.height); fxBusy = false; done && done(); if (!fxBusy) fxNext(); } };
+      if (back && S > 5) { const xf = Math.max(0, Math.min(1, (e - 3000) / 300)), xs = Math.round(xf * 5) / 5, cl = q => Math.max(0, Math.min(1, q)); if (xf > 0) { bubble.classList.remove('rb-gone'); bubble.style.opacity = String(xs); }
+        // rovnaký let ako pri robotovi: odkiaľkoľvek z obrazovky, po oblúkoch, postupne na miesto
+        P.forEach(p => { if (p.sx === undefined) { p.sx = Math.random() * m.width; p.sy = Math.random() * m.height; p.dl = Math.random() * 550; p.du = 2500 + Math.random() * 350; p.ph = Math.random() * Math.PI * 2; p.tu = 1.2 + Math.random() * 1.5; p.am = Math.min(m.width, m.height) * (.045 + Math.random() * .13); p.rx = Math.random() - .5; p.ry = Math.random() - .5; }
+          const pr = cl((e - p.dl) / p.du), q = 1 - Math.pow(1 - pr, 4), turn = pr * p.tu * Math.PI * 2, drift = p.am * Math.pow(1 - pr, 1.25);
+          const cx = (Math.sin(p.ph + turn) - Math.sin(p.ph)) * .8 + Math.sin(pr * Math.PI) * p.rx, cy = (Math.cos(p.ph + turn * .83) - Math.cos(p.ph)) * .8 + Math.sin(pr * Math.PI) * p.ry;
+          dot(p.sx + (p.tx - p.sx) * q + cx * drift, p.sy + (p.ty - p.sy) * q + cy * drift, p.c, (.35 + .65 * q) * (1 - xs), p.s); }); }
+      else P.forEach(p => { const k = t - p.d; if (k < 0) dot(p.tx, p.ty, p.c, 1, p.s); else dot(p.tx + p.vx * k, p.ty + p.vy * k + 0.00012 * k * k, p.c, 1 - k / 650, p.s); });
+      if (e < DUR) fxRaf = requestAnimationFrame(f); else { fg.clearRect(0, 0, m.width, m.height); if (back) bubble.style.opacity = ''; fxBusy = false; done && done(); if (!fxBusy) fxNext(); } };
     fxRaf = requestAnimationFrame(f);
   };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function dissolveBub(done) { fxDo(() => dissolveNow(done)); }
   function assembleBub(done) { fxDo(() => assembleNow(done)); }
   function dissolveNow(done) {
+    if (preSample) { const P0 = preSample; preSample = null; if (reduced) { done && done(); if (!fxBusy) fxNext(); return; } pxRun(false, P0, done); return; }
     if (!bubble.classList.contains('show') || bubble.classList.contains('rb-gone')) { done && done(); if (!fxBusy) fxNext(); return; }
     if (reduced) { bubble.classList.add('rb-gone'); done && done(); if (!fxBusy) fxNext(); return; }
     const P = pxSample(); bubble.classList.add('rb-gone'); pxRun(false, P, done);
