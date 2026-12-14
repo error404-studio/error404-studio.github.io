@@ -13,12 +13,14 @@ function tvAssemble(tv, svgEls, onDone){
       root.appendChild(c);});
     const img=new Image();
     img.onload=()=>{const o=document.createElement('canvas');o.width=W;o.height=H;const og=o.getContext('2d');og.drawImage(img,0,0,W,H);const d=og.getImageData(0,0,W,H).data;
-      const P=[];let k=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]<128||(d[i]<40&&d[i+1]<40&&d[i+2]<40))continue;k++;const rr=n=>{const s=Math.sin(n*12.9898+78.233)*43758.5453;return s-Math.floor(s);};P.push({x,y,c:`${d[i]},${d[i+1]},${d[i+2]}`,del:rr(k)*.14,sx:(rr(k+7)-.5)*3,sy:(rr(k+80)-.5)*2});}
-      const cv=document.createElement('canvas'),dpr=Math.min(2,devicePixelRatio||1);cv.className='tv-asm';cv.width=r.width*dpr;cv.height=r.height*dpr;cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:9;image-rendering:pixelated';
-      tv.appendChild(cv);tv.classList.add('tv-assembling');const g=cv.getContext('2d');g.scale(dpr,dpr);const cw=r.width/W,ch=r.height/H,t0=performance.now();
+      const P=[];let k=0;const B=3,rr=n=>{const s=Math.sin(n*12.9898+78.233)*43758.5453;return s-Math.floor(s);};
+      for(let by=0;by<H;by+=B)for(let bx=0;bx<W;bx+=B){const cnt={};let n=0;for(let y=by;y<Math.min(H,by+B);y++)for(let x=bx;x<Math.min(W,bx+B);x++){const i=(y*W+x)*4;if(d[i+3]<128||(d[i]<40&&d[i+1]<40&&d[i+2]<40))continue;const c=`${d[i]},${d[i+1]},${d[i+2]}`;cnt[c]=(cnt[c]||0)+1;n++;}
+        if(n<3)continue;const c=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];k++;P.push({x:bx,y:by,c,del:rr(k)*.14,sx:(rr(k+7)-.5)*3,sy:(rr(k+80)-.5)*2});}
+      const EX=.6,EY=.5,cv=document.createElement('canvas'),dpr=Math.min(2,devicePixelRatio||1),CW=r.width*(1+2*EX),CH=r.height*(1+2*EY);cv.className='tv-asm';cv.width=CW*dpr;cv.height=CH*dpr;cv.style.cssText=`position:absolute;left:${-EX*100}%;top:${-EY*100}%;width:${(1+2*EX)*100}%;height:${(1+2*EY)*100}%;pointer-events:none;z-index:9`;
+      tv.appendChild(cv);tv.classList.add('tv-assembling');const g=cv.getContext('2d');g.scale(dpr,dpr);const cw=r.width/W,ch=r.height/H,ox=r.width*EX,oy=r.height*EY,t0=performance.now(),sz=Math.max(2,Math.round(cw*B)-1),szy=Math.max(2,Math.round(ch*B)-1);
       const ease=v=>1-Math.pow(1-v,3),cl=v=>Math.max(0,Math.min(1,v));
-      const f=t=>{const el=(t-t0)/1000;g.clearRect(0,0,r.width,r.height);let done=true;
-        for(const p of P){const v=ease(cl((el-p.del)/.55));if(v<1)done=false;const tx=p.x*cw,ty=p.y*ch,sx=tx+p.sx*r.width,sy=ty+p.sy*r.height;g.fillStyle=`rgba(${p.c},${.25+.75*v})`;g.fillRect(Math.round(sx+(tx-sx)*v),Math.round(sy+(ty-sy)*v),Math.ceil(cw),Math.ceil(ch));}
+      const f=t=>{const el=(t-t0)/1000;g.clearRect(0,0,CW,CH);let done=true;
+        for(const p of P){const v=ease(cl((el-p.del)/.55));if(v<1)done=false;const tx=ox+p.x*cw,ty=oy+p.y*ch,sx=tx+p.sx*r.width,sy=ty+p.sy*r.height;g.fillStyle=`rgba(${p.c},${.25+.75*v})`;g.fillRect(Math.round(sx+(tx-sx)*v),Math.round(sy+(ty-sy)*v),sz,szy);}
         if(!done&&cv.isConnected)requestAnimationFrame(f);else{tv.classList.remove('tv-assembling');cv.remove();onDone&&onDone();}};
       requestAnimationFrame(f);};
     img.onerror=()=>{onDone&&onDone();};
@@ -138,7 +140,7 @@ function tvAssemble(tv, svgEls, onDone){
     let ch=0,idx=0,busy=false;
     const noise=()=>{const d=g.createImageData(160,100);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}g.putImageData(d,0,0);};
     const run=ms=>new Promise(r=>{const t0=performance.now();const f=n=>{noise();if(n-t0<ms)requestAnimationFrame(f);else r();};requestAnimationFrame(f);});
-    const show=()=>{const f=lists[ch][idx%lists[ch].length];if(!f)return;img.src=f.poster;osd2.textContent=ch?(f.shortTitle||f.title):'';};
+    const show=()=>{const f=lists[ch][idx%lists[ch].length];if(!f)return;img.src=f.poster;osd2.textContent='';};
     const bars=(k,n)=>{const c=['#fff','#ff2929','#000','#fff','#ff2929','#000','#fff'];c.forEach((x,i)=>{g.fillStyle=x;g.fillRect(i*160/7,0,160/7+1,72);});g.fillStyle='#000';g.fillRect(0,72,160,28);g.fillStyle='#fff';for(let i=0;i<8;i++)if((i+Math.floor(k*12))%2)g.fillRect(i*20,78,10,14);g.font='16px Silkscreen';g.fillText('CH 0'+(n+1),93,92);};
     const runBars=(ms,n)=>new Promise(r=>{const t0=performance.now();const f=t=>{const k=(t-t0)/ms;bars(Math.min(1,k),n);if(k<1)requestAnimationFrame(f);else r();};requestAnimationFrame(f);});
     async function flick(){cv.hidden=false;img.hidden=true;if(document.body.classList.contains('sa-a')){await runBars(800,ch);await run(150);}else await run(450);cv.hidden=true;img.hidden=false;}
