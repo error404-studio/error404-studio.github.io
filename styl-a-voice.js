@@ -593,7 +593,7 @@
     const dot = (x, y, c, a) => { if (a <= 0) return; fg.globalAlpha = Math.round(Math.min(1, a) * 4) / 4; fg.fillStyle = c; fg.fillRect(Math.round(x / S) * S, Math.round(y / S) * S, S, S); };
     fxBusy = true; const t0 = performance.now();
     const f = now => { const e = now - t0, t = back ? DUR - e : e; fg.clearRect(0, 0, m.width, m.height);
-      if (back && S > 5) { P.forEach(p => { if (p.ox === undefined) { p.ox = (Math.random() - .5) * Math.min(m.width, 900) * .9; p.oy = (Math.random() - .5) * Math.min(m.height, 700) * .7; } const pr = Math.max(0, Math.min(1, (e - p.d * .6) / 700)), q = 1 - Math.pow(1 - pr, 3); dot(p.tx + p.ox * (1 - q), p.ty + p.oy * (1 - q), p.c, .25 + .75 * q); }); }
+      if (back && S > 5) { P.forEach(p => { if (p.ox === undefined) { p.ox = Math.random() * m.width - p.tx; p.oy = Math.random() * m.height - p.ty; } const pr = Math.max(0, Math.min(1, (e - p.d * .6) / 900)), q = 1 - Math.pow(1 - pr, 3); dot(p.tx + p.ox * (1 - q), p.ty + p.oy * (1 - q), p.c, .25 + .75 * q); }); }
       else P.forEach(p => { const k = t - p.d; if (k < 0) dot(p.tx, p.ty, p.c, 1); else dot(p.tx + p.vx * k, p.ty + p.vy * k + 0.00012 * k * k, p.c, 1 - k / 650); });
       if (e < DUR) fxRaf = requestAnimationFrame(f); else { fg.clearRect(0, 0, m.width, m.height); fxBusy = false; done && done(); if (!fxBusy) fxNext(); } };
     fxRaf = requestAnimationFrame(f);
