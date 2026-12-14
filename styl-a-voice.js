@@ -580,7 +580,11 @@
     const br = bubble.getBoundingClientRect();
     bubble.querySelectorAll('.rb-link,button.rb-go:not([hidden]),.rb-mail,.rb-lang:not([hidden]) button,.rb-mic:not([hidden]) .rb-ml,p.rb-text').forEach(el => {
       if (el.matches('p.rb-text') && el.querySelector('a,button')) return; const r = el.getBoundingClientRect(); if (!r.width) return; const cs = getComputedStyle(el), txt = el.textContent.trim(); if (!txt) return;
-      g.font = cs.fontSize + ' Silkscreen,monospace'; g.fillStyle = cs.color; g.textBaseline = 'top'; g.fillText(txt, r.left - br.left + o, r.top - br.top + o + 3);
+      if (window.SA_PX && SA_PX()) { g.fillStyle = cs.color; g.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; g.textBaseline = 'alphabetic'; const asc = g.measureText('H').fontBoundingBoxAscent || parseFloat(cs.fontSize) * .9, tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let tn;
+        // každé písmeno presne tam, kde ho vykreslí stránka (aj s rozostupom písmen a zalomením)
+        while ((tn = tw.nextNode())) for (let k = 0; k < tn.textContent.length; k++) { const ch = tn.textContent[k]; if (!ch.trim()) continue; const rg = document.createRange(); rg.setStart(tn, k); rg.setEnd(tn, k + 1); const cr = rg.getBoundingClientRect(); if (!cr.width) continue; g.fillText(ch, cr.left - br.left + o, cr.top - br.top + o + asc); }
+        g.font = cs.fontSize + ' Silkscreen,monospace'; }
+      else { g.font = cs.fontSize + ' Silkscreen,monospace'; g.fillStyle = cs.color; g.textBaseline = 'top'; g.fillText(txt, r.left - br.left + o, r.top - br.top + o + 3); }
       if (/rb-link|rb-go/.test(el.className)) { g.fillStyle = RED; g.fillRect(r.left - br.left + o, r.bottom - br.top - 6 + o, Math.min(r.width, g.measureText(txt).width), 4); } });
     bubble.querySelectorAll('.rb-eq:not([hidden]) i,.rb-x:not([hidden]) rect').forEach(el => { const r = el.getBoundingClientRect(); if (!r.width) return; g.fillStyle = el.tagName === 'rect' ? RED : getComputedStyle(el).backgroundColor; g.fillRect(r.left - br.left + o, r.top - br.top + o, r.width, r.height); });
     const m = main.getBoundingClientRect(), d = g.getImageData(0, 0, c.width, c.height).data, out = [], L = br.left - m.left - o, T = br.top - m.top - o, S = (window.SA_PX && SA_PX()) || 5;
@@ -588,13 +592,13 @@
     const blk = (x, y, n, test) => { for (let yy = y; yy < Math.min(c.height, y + n); yy++) for (let xx = x; xx < Math.min(c.width, x + n); xx++) { const j = (yy * c.width + xx) * 4; if (d[j + 3] > 60 && test(d[j], d[j + 1], d[j + 2])) return j; } return -1; };
     if (S > 5) {
       // biely text: drobné pixely ako pri ostatných textoch
-      for (let y = 0; y < c.height; y += 3) for (let x = 0; x < c.width; x += 3) { const i = blk(x, y, 3, (r, g, b) => r > 170 && g > 170 && b > 170); if (i >= 0) add(x + 2, y + 2, i, 3); }
+      for (let y = 0; y < c.height; y += 3) for (let x = 0; x < c.width; x += 3) { const i = blk(x, y, 3, (r, g, b) => r > 170 && g > 170 && b > 170); if (i >= 0) add((i / 4) % c.width + 2, Math.floor(i / 4 / c.width) + 2, i, 3); }
       // červený okraj: štvorce presne široké ako okraj (6 px), kladené po jeho čiare, aby na konci nič neposkočilo
       const nums = d0.replace(/[MLZ]/g, ' ').trim().split(/\s+/).map(Number), V = []; for (let k = 0; k + 1 < nums.length; k += 2) V.push([nums[k], nums[k + 1]]); V.push(V[0]);
       const ri = (() => { for (let j = 0; j < d.length; j += 4) if (d[j + 3] > 200 && d[j] > 200 && d[j + 1] < 90) return j; return -1; })();
       for (let k = 0; k + 1 < V.length; k++) { const [ax, ay] = V[k], [bx, by] = V[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 6)); for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, y = ay + (by - ay) * q / n; if (ri >= 0) add(Math.round(x) - 1, Math.round(y) - 1, ri, 6); } }
       // červené prvky vo vnútri (podčiarknutia, pauza): drobné pixely
-      for (let y = 9; y < bh - 3; y += 4) for (let x = 9; x < bw - 3; x += 4) { const i = blk(x, y, 4, (r, g, b) => r > 140 && g < 110); if (i >= 0) add(x + 2, y + 2, i, 4); }
+      for (let y = 9; y < bh - 3; y += 4) for (let x = 9; x < bw - 3; x += 4) { const i = blk(x, y, 4, (r, g, b) => r > 140 && g < 110); if (i >= 0) add((i / 4) % c.width + 2, Math.floor(i / 4 / c.width) + 2, i, 4); }
     } else
     for (let y = 2; y < c.height; y += S) for (let x = 2; x < c.width; x += S) { const i = (y * c.width + x) * 4; if (d[i + 3] > 60 && d[i] + d[i + 1] + d[i + 2] > 120) add(x, y, i, S); }
     return out;
