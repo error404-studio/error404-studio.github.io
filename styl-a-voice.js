@@ -601,9 +601,9 @@
     const dot = (x, y, c, a, s) => { if (a <= 0) return; s = s || S; fg.globalAlpha = Math.round(Math.min(1, a) * 4) / 4; fg.fillStyle = c; if (S <= 5) { fg.fillRect(Math.round(x / S) * S, Math.round(y / S) * S, S, S); return; } const h = s > 5 ? (s - 5) / 2 : 0; fg.fillRect(Math.round(x) - h, Math.round(y) - h, s, s); };
     fxBusy = true; const t0 = performance.now();
     const f = now => { const e = now - t0, t = back ? DUR - e : e; fg.clearRect(0, 0, m.width, m.height);
-      if (back && S > 5) { P.forEach(p => { if (p.ox === undefined) { p.ox = Math.random() * m.width - p.tx; p.oy = Math.random() * m.height - p.ty; } const pr = Math.max(0, Math.min(1, (e - p.d * .6) / 900)), q = 1 - Math.pow(1 - pr, 3); dot(p.tx + p.ox * (1 - q), p.ty + p.oy * (1 - q), p.c, .25 + .75 * q, p.s); }); }
+      if (back && S > 5) { const xf = Math.max(0, Math.min(1, (e - 1000) / 300)), xs = Math.round(xf * 5) / 5; if (xf > 0) { bubble.classList.remove('rb-gone'); bubble.style.opacity = String(xs); } P.forEach(p => { if (p.ox === undefined) { p.ox = Math.random() * m.width - p.tx; p.oy = Math.random() * m.height - p.ty; } const pr = Math.max(0, Math.min(1, (e - p.d * .5) / 800)), q = 1 - Math.pow(1 - pr, 3); dot(p.tx + p.ox * (1 - q), p.ty + p.oy * (1 - q), p.c, (.25 + .75 * q) * (1 - xs), p.s); }); }
       else P.forEach(p => { const k = t - p.d; if (k < 0) dot(p.tx, p.ty, p.c, 1, p.s); else dot(p.tx + p.vx * k, p.ty + p.vy * k + 0.00012 * k * k, p.c, 1 - k / 650, p.s); });
-      if (e < DUR) fxRaf = requestAnimationFrame(f); else { fg.clearRect(0, 0, m.width, m.height); fxBusy = false; done && done(); if (!fxBusy) fxNext(); } };
+      if (e < DUR) fxRaf = requestAnimationFrame(f); else { fg.clearRect(0, 0, m.width, m.height); if (back) bubble.style.opacity = ''; fxBusy = false; done && done(); if (!fxBusy) fxNext(); } };
     fxRaf = requestAnimationFrame(f);
   };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
