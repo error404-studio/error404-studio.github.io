@@ -47,6 +47,7 @@ set(m);
 document.querySelector('.sa-sw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.s===m)return;set(b.dataset.s);
 const d=document.querySelector('#content-dialog');if(d&&d.open&&d.querySelector('.work-gallery')&&window.__saMount)window.__saMount();
 window.dispatchEvent(new Event('textcontrolsupdated'));window.dispatchEvent(new Event('resize'));});
+['pointerenter','focus'].forEach(ev=>window.addEventListener(ev,e=>{if(e.target&&e.target.id==='close-panel'&&!document.body.classList.contains('sa-live'))e.stopPropagation();},true));
 const sw=document.querySelector('.sa-sw');setInterval(()=>{const d=document.querySelector('#content-dialog');const home=d&&d.open?d:document.body;if(sw.parentNode!==home)home.append(sw);},250);})();
 </script>
 <div class="site" id="site">
