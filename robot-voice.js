@@ -52,6 +52,7 @@
     open: '',
     shut: R(412, 258, 94, 96, BG) + R(419, 306, 80, 41, RED) + R(620, 241, 130, 131, BG) + R(627, 287, 116, 39, RED),
     play: R(620, 241, 130, 131, BG) + [0,1,2,3,4,5,6,7].map(i => R(641 + i * 12, 254 + i * 7, 12, 105 - i * 14, '#f4f0e8')).join(''),   // pauza: namiesto X oka biele ▶ (Matúš, 13. 12. 2026)
+    sleep: R(412, 258, 94, 96, BG) + R(419, 306, 80, 41, RED) + R(620, 241, 130, 131, BG) + [0,1,2,3,4,5,6,7].map(i => R(641 + i * 12, 254 + i * 7, 12, 105 - i * 14, '#f4f0e8')).join(''),   // spánok: jedno oko zavreté, namiesto X oka biele ▶ – ťuknutím sa zobudí (Matúš, 14. 12. 2026)
     tired: R(412, 258, 94, 96, BG) + R(419, 306, 80, 41, RED) + R(620, 241, 130, 131, BG) + R(627, 326, 116, 39, RED)   // privreté oči pri vzdychu
   };
   let mouthLv = 0, eyeState = 'open', mouthSvg = '';
@@ -331,7 +332,7 @@
     } else if ((lastAudio > sleepAsked && !talking && now - lastAudio > 1500) || now - sleepAsked > 20000) goSleep();
   };
   const eyesPlay = () => { tiredUntil = performance.now() + 1e9; eyeState = 'play'; draw(); };
-  const eyesSleep = on => { tiredUntil = on ? performance.now() + 1e9 : 0; eyeState = on ? 'shut' : 'open'; draw(); };
+  const eyesSleep = on => { tiredUntil = on ? performance.now() + 1e9 : 0; eyeState = on ? 'sleep' : 'open'; draw(); };
   const touchOnly = () => mobile() || matchMedia('(pointer: coarse)').matches;   // mobil: spánok bez mikrofónu, zobudí ho ťuknutie (Matúš, 13. 12. 2026)
   const zzz = () => touchOnly() ? ({ sk: 'Zzz… klikni na mňa', cs: 'Zzz… klikni na mě', en: 'Zzz… tap me' }[talkLang] || 'Zzz… tap me') : 'Zzz…';
   const MAX_WAKES = 3; let falseWakes = 0, wakes = 0, vadObj = null, vadLoad = null;
