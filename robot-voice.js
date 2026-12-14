@@ -416,12 +416,15 @@
   const usedLines = new Set();   // nahratá veta zaznie za návštevu najviac raz (Matúš, 13. 12. 2026)
   function playLine(kind, done) {
     const lines = EV[talkLang] || EV.en; let finished = false;
-    if (usedLines.has(kind)) { if (done) done(); return; } usedLines.add(kind);
+    // viac verzií každej vety (kind, kind_2 … kind_N); za návštevu každá najviac raz, keď sa minú, robot mlčí (Matúš, 13. 12. 2026)
+    const nv = /^v/.test(kind) ? 5 : 3, opts = [''].concat(Array.from({ length: nv - 1 }, (_, i) => '_' + (i + 2))).filter(x => !usedLines.has(kind + x));
+    if (!opts.length) { if (done) done(); return; }
+    const suf = opts[Math.floor(Math.random() * opts.length)]; usedLines.add(kind + suf);
     const fin = () => { if (finished) return; finished = true; nudgeBusy = false; nudgeSrc = null; try { if (sleeping && vadObj) vadObj.start(); } catch (e) {} if (sleeping && !videoOn && sleepKind !== 'pause') { zOn(true); eyesSleep(true); } if (done) done(); };
     (async () => {
       nudgeBusy = true; try { vadObj && vadObj.pause(); } catch (e) {}
       if (!ctx) buildAudio(); await ctx.resume();
-      const ab = await ctx.decodeAudioData(await fetch('assets/robot/ev/' + talkLang + '_' + kind + '.mp3').then(r => r.arrayBuffer()));
+      const ab = await ctx.decodeAudioData(await fetch('assets/robot/ev/' + talkLang + '_' + kind + suf + '.mp3').then(r => r.arrayBuffer()));
       say(lines[kind]); zOn(false); eyesSleep(false); tired(1100);
       const src = ctx.createBufferSource(); src.buffer = ab; src.connect(inN); nudgeSrc = src;
       src.onended = () => setTimeout(fin, 300); src.start();
