@@ -68,3 +68,4 @@ body.sa-a .sa-body rect[fill="#fff"]{fill:#ff2929}
 body.sa-a .sa-knob rect[fill="#fff"]{fill:#ff2929}
 body.sa-a .sa-knob rect[fill="#ff2929"]{fill:#000}
 body.sa-a .sa-osd,body.sa-a .sa-osd2{color:#ff2929}
+.tv-assembling>*:not(.tv-asm){visibility:hidden}
