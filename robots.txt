@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://error404creative.com/sitemap.xml
